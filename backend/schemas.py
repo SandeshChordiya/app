@@ -65,7 +65,6 @@ class StyleOut(BaseModel):
     created_by: int
     created_at: datetime
     updated_at: datetime
-    creator: Optional[UserOut] = None
 
 
 # ─── StyleImage ───────────────────────────────────────────────────────────────
