@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from typing import List, Optional
+from sqlalchemy.orm import selectinload
+from typing import List
 
 from database import get_db
 from models import ActivityLog, User
@@ -9,6 +10,22 @@ from schemas import ActivityLogOut
 from core.deps import get_current_user, require_roles
 
 router = APIRouter(tags=["activity"])
+
+
+def _build_log_out(log: ActivityLog) -> dict:
+    user = log.user
+    return {
+        "id": log.id,
+        "style_id": log.style_id,
+        "user_id": log.user_id,
+        "action": log.action,
+        "entity_type": log.entity_type,
+        "entity_id": log.entity_id,
+        "old_values": log.old_values,
+        "new_values": log.new_values,
+        "created_at": log.created_at,
+        "user": {"id": user.id, "email": user.email, "name": user.name, "role": user.role, "is_active": user.is_active, "created_at": user.created_at} if user else None,
+    }
 
 
 @router.get("/styles/{style_id}/activity", response_model=List[ActivityLogOut])
@@ -21,16 +38,12 @@ async def get_style_activity(
     result = await db.execute(
         select(ActivityLog)
         .where(ActivityLog.style_id == style_id)
+        .options(selectinload(ActivityLog.user))
         .order_by(ActivityLog.created_at.desc())
         .limit(limit)
     )
     logs = result.scalars().all()
-    out = []
-    for log in logs:
-        ur = await db.execute(select(User).where(User.id == log.user_id))
-        log.user = ur.scalar_one_or_none()
-        out.append(log)
-    return out
+    return [_build_log_out(log) for log in logs]
 
 
 @router.get("/activity", response_model=List[ActivityLogOut])
@@ -41,13 +54,9 @@ async def get_all_activity(
 ):
     result = await db.execute(
         select(ActivityLog)
+        .options(selectinload(ActivityLog.user))
         .order_by(ActivityLog.created_at.desc())
         .limit(limit)
     )
     logs = result.scalars().all()
-    out = []
-    for log in logs:
-        ur = await db.execute(select(User).where(User.id == log.user_id))
-        log.user = ur.scalar_one_or_none()
-        out.append(log)
-    return out
+    return [_build_log_out(log) for log in logs]

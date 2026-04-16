@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from typing import List
 
 from database import get_db
@@ -11,29 +12,38 @@ from core.deps import get_current_user, log_activity
 router = APIRouter(tags=["comments"])
 
 
+def _build_comment_out(comment: Comment, author: User, replies: list) -> dict:
+    return {
+        "id": comment.id,
+        "style_id": comment.style_id,
+        "entity_type": comment.entity_type,
+        "entity_id": comment.entity_id,
+        "parent_id": comment.parent_id,
+        "content": comment.content,
+        "created_by": comment.created_by,
+        "created_at": comment.created_at,
+        "updated_at": comment.updated_at,
+        "author": {"id": author.id, "email": author.email, "name": author.name, "role": author.role, "is_active": author.is_active, "created_at": author.created_at} if author else None,
+        "replies": replies,
+    }
+
+
 @router.get("/styles/{style_id}/comments", response_model=List[CommentOut])
 async def get_comments(style_id: int, db: AsyncSession = Depends(get_db), _: User = Depends(get_current_user)):
-    # Top-level comments only (no parent)
+    # Top-level comments only
     result = await db.execute(
         select(Comment)
         .where(Comment.style_id == style_id, Comment.parent_id.is_(None))
+        .options(selectinload(Comment.author), selectinload(Comment.replies).selectinload(Comment.author))
         .order_by(Comment.created_at.desc())
     )
     comments = result.scalars().all()
     out = []
     for comment in comments:
-        # Load author
-        ur = await db.execute(select(User).where(User.id == comment.created_by))
-        comment.author = ur.scalar_one_or_none()
-        # Load replies
-        rr = await db.execute(select(Comment).where(Comment.parent_id == comment.id).order_by(Comment.created_at))
-        replies = rr.scalars().all()
-        for reply in replies:
-            rur = await db.execute(select(User).where(User.id == reply.created_by))
-            reply.author = rur.scalar_one_or_none()
-            reply.replies = []
-        comment.replies = replies
-        out.append(comment)
+        reply_dicts = []
+        for reply in (comment.replies or []):
+            reply_dicts.append(_build_comment_out(reply, reply.author, []))
+        out.append(_build_comment_out(comment, comment.author, reply_dicts))
     return out
 
 
@@ -48,9 +58,7 @@ async def create_comment(
     await db.flush()
     await db.refresh(comment)
     await log_activity(db, current_user.id, "CREATE", "comment", comment.id, style_id)
-    comment.author = current_user
-    comment.replies = []
-    return comment
+    return _build_comment_out(comment, current_user, [])
 
 
 @router.put("/comments/{comment_id}", response_model=CommentOut)
@@ -68,9 +76,7 @@ async def update_comment(
     comment.content = data.content
     await db.flush()
     await db.refresh(comment)
-    comment.author = current_user
-    comment.replies = []
-    return comment
+    return _build_comment_out(comment, current_user, [])
 
 
 @router.delete("/comments/{comment_id}")
