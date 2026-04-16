@@ -1,0 +1,123 @@
+{
+  "project_name": "ThreadCore PLM",
+  "theme": "light",
+  "archetype": "4 (Swiss & High-Contrast)",
+  "design_philosophy": {
+    "core_principles": [
+      "F-Pattern Layout: North Star Metrics in top-left, secondary actions below.",
+      "Density without Clutter: Use progressive disclosure and a modular grid for 10-tab detail view.",
+      "Typography-First: Authority and precision via strict geometric sans-serif typefaces.",
+      "Color as Function: 95% of UI is monochrome. Color guides action (CTAs, status indicators)."
+    ],
+    "emotion": "Authoritative, functional, precise, and highly tailored for fashion-tech."
+  },
+  "typography": {
+    "font_families": {
+      "heading": "Chivo, sans-serif",
+      "body": "IBM Plex Sans, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "hierarchy": {
+      "h1": "text-3xl sm:text-4xl font-bold tracking-tight",
+      "h2": "text-2xl sm:text-3xl font-semibold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-semibold tracking-tight",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-sm sm:text-base text-zinc-700 leading-relaxed",
+      "body_sm": "text-sm text-zinc-500",
+      "overline": "text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500"
+    }
+  },
+  "colors": {
+    "background": {
+      "app": "bg-zinc-50",
+      "card": "bg-white",
+      "sidebar": "bg-zinc-950 text-white"
+    },
+    "text": {
+      "primary": "text-zinc-950",
+      "secondary": "text-zinc-600",
+      "muted": "text-zinc-400"
+    },
+    "borders": {
+      "default": "border-zinc-200",
+      "strong": "border-zinc-950",
+      "focus": "ring-2 ring-zinc-950 ring-offset-2"
+    },
+    "accents": {
+      "primary": "bg-zinc-950 text-white hover:bg-zinc-800",
+      "secondary": "bg-white text-zinc-950 border border-zinc-200 hover:bg-zinc-100",
+      "destructive": "bg-red-600 text-white hover:bg-red-700",
+      "success": "bg-emerald-600 text-white hover:bg-emerald-700"
+    }
+  },
+  "spacing_and_layout": {
+    "page_container": "max-w-7xl mx-auto p-4 sm:p-6 lg:p-8",
+    "grid_system": {
+      "dashboard": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6",
+      "style_detail": "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+    },
+    "card_padding": "p-4 sm:p-6"
+  },
+  "surfaces_and_components": {
+    "cards": {
+      "style": "bg-white border border-zinc-200 rounded-sm shadow-sm",
+      "hover": "hover:border-zinc-400 transition-colors duration-200"
+    },
+    "inputs": {
+      "style": "bg-white border border-zinc-200 rounded-sm focus:border-zinc-950 focus:ring-1 focus:ring-zinc-950 text-sm py-2 px-3"
+    },
+    "buttons": {
+      "radius": "rounded-sm",
+      "padding": "px-4 py-2"
+    },
+    "navigation": {
+      "style_detail_tabs": "To avoid horizontal scrolling for 10 tabs, use a vertical pill sidebar (col-span-12 lg:col-span-2 or 3) that controls the main content area (col-span-12 lg:col-span-9 or 10)."
+    },
+    "tables": {
+      "style": "w-full text-sm left-align, with zebra striping (even:bg-zinc-50/50) and a sticky header."
+    }
+  },
+  "motion": {
+    "transitions": "transition-all duration-200 ease-in-out",
+    "hover_lift": "hover:-translate-y-[1px] hover:shadow-md",
+    "active_press": "active:scale-[0.98]"
+  },
+  "icons": {
+    "library": "lucide-react",
+    "stroke_width": "1.5px"
+  },
+  "media": {
+    "images": [
+      {
+        "category": "hero_login_bg",
+        "url": "https://images.unsplash.com/photo-1620799139507-2a76f79a2f4d",
+        "description": "Clean white crew neck t-shirt flat lay, representing apparel focus."
+      },
+      {
+        "category": "avatar_placeholder",
+        "url": "https://images.unsplash.com/photo-1655249493799-9cee4fe983bb",
+        "description": "Professional avatar."
+      },
+      {
+        "category": "tech_pack_sketch",
+        "url": "https://static.prod-images.emergentagent.com/jobs/831c333d-dd24-4c24-b507-bf069322f1bd/images/60bc0e25355c0f3421f7c54afd383e8f8c59b8f44ba0007d6eec7d842826592d.png",
+        "description": "Highly detailed technical flat sketch of a modern minimalist utility jacket."
+      },
+      {
+        "category": "materials_swatch",
+        "url": "https://images.unsplash.com/photo-1758546407134-42b017d5f011",
+        "description": "Green and black checkered fabric texture for materials tab."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Use standard HTML+Tailwind for app layout structure, leveraging pure flex/grid without over-relying on generic wrapper components.",
+    "For interactive logic (tabs, tables, forms, modals), heavily use Shadcn UI components but strip excessive styles to match this brutalist Swiss aesthetic (rounded-sm, stark borders).",
+    "The 'Style Detail' page must use a vertical tab layout (sidebar on the left, content on the right) because 10 horizontal tabs cause UX friction. Use an active background of `bg-zinc-950 text-white` for the selected tab.",
+    "Ensure all interactive elements have explicit `hover:`, `focus:`, and `data-testid` attributes (kebab-case, role-based).",
+    "Use `IBM Plex Sans` for data tables and body copy to ensure precise numerical alignment.",
+    "Use Lucide-react for icons with a thin 1.5px stroke weight.",
+    "Data tables must use right-alignment for numbers and currencies.",
+    "Implement a clean JWT auth flow via FastAPI and maintain user roles (Admin, Designer, Merchandiser, Vendor). Make sure Vendor view has restricted access."
+  ]
+}
