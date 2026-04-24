@@ -67,50 +67,59 @@ async def run_org_migration():
     logger.info("Schema ready (SQLite: create_all handles all columns)")
 
 
+async def _ensure_org(db) -> "Organization":
+    """Get or create the default Line Apparel organization."""
+    from sqlalchemy import select
+    org_result = await db.execute(select(Organization).where(Organization.slug == "line-apparel"))
+    org = org_result.scalar_one_or_none()
+    if not org:
+        org = Organization(name="Line Apparel", slug="line-apparel", plan="enterprise", is_active=True)
+        db.add(org)
+        await db.flush()
+        await db.refresh(org)
+        logger.info(f"Default org created: Line Apparel (id={org.id})")
+    else:
+        logger.info(f"Default org exists: id={org.id}")
+    return org
+
+
+async def _ensure_admin(db, admin_email: str, admin_password: str, org_id: int) -> None:
+    """Get or create the admin user, updating password/org if needed."""
+    from sqlalchemy import select
+    user_result = await db.execute(select(User).where(User.email == admin_email))
+    user = user_result.scalar_one_or_none()
+    if user is None:
+        user = User(
+            email=admin_email, name="Admin",
+            password_hash=hash_password(admin_password),
+            role="admin", is_active=True, org_id=org_id,
+            created_at=datetime.now(timezone.utc),
+        )
+        db.add(user)
+        await db.flush()
+        logger.info(f"Admin user created: {admin_email}")
+    else:
+        if not verify_password(admin_password, user.password_hash):
+            user.password_hash = hash_password(admin_password)
+        if not user.org_id:
+            user.org_id = org_id
+        await db.flush()
+
+
 async def seed_default_org_and_admin():
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@threadcore.com")
     admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
     async with AsyncSessionLocal() as db:
         try:
-            from sqlalchemy import select
+            org = await _ensure_org(db)
+            await _ensure_admin(db, admin_email, admin_password, org.id)
 
-            # Create default org
-            from models import Organization
-            org_result = await db.execute(select(Organization).where(Organization.slug == "line-apparel"))
-            org = org_result.scalar_one_or_none()
-            if not org:
-                org = Organization(name="Line Apparel", slug="line-apparel", plan="enterprise", is_active=True)
-                db.add(org)
-                await db.flush()
-                await db.refresh(org)
-                logger.info(f"Default org created: Line Apparel (id={org.id})")
-            else:
-                logger.info(f"Default org exists: id={org.id}")
-
-            org_id = org.id
-
-            # Seed admin user
-            user_result = await db.execute(select(User).where(User.email == admin_email))
-            user = user_result.scalar_one_or_none()
-            if user is None:
-                user = User(email=admin_email, name="Admin", password_hash=hash_password(admin_password), role="admin", is_active=True, org_id=org_id, created_at=datetime.now(timezone.utc))
-                db.add(user)
-                await db.flush()
-                logger.info(f"Admin user created: {admin_email}")
-            else:
-                if not verify_password(admin_password, user.password_hash):
-                    user.password_hash = hash_password(admin_password)
-                if not user.org_id:
-                    user.org_id = org_id
-                await db.flush()
-
-            # Assign all existing records without org_id to this org
+            # Assign orphaned records to the default org.
             from sqlalchemy import text as sql_text
-            tables_to_update = ["users", "styles", "materials", "vendors", "style_vendors",
-                                "vendor_quotes", "samples", "milestones", "files", "comments", "activity_logs"]
-            for table in tables_to_update:
+            for table in ["users", "styles", "materials", "vendors", "style_vendors",
+                          "vendor_quotes", "samples", "milestones", "files", "comments", "activity_logs"]:
                 try:
-                    await db.execute(sql_text(f"UPDATE {table} SET org_id = {org_id} WHERE org_id IS NULL"))
+                    await db.execute(sql_text(f"UPDATE {table} SET org_id = {org.id} WHERE org_id IS NULL"))
                 except Exception:
                     pass
 

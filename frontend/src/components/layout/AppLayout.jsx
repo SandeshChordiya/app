@@ -69,7 +69,9 @@ function SearchPopup({ onClose }) {
     try {
       const res = await client.get(`/search?q=${encodeURIComponent(val)}`);
       setResults(res.data.results);
-    } catch (e) {}
+    } catch (e) {
+      console.error("Search error:", e);
+    }
     setLoading(false);
   };
 
@@ -87,8 +89,8 @@ function SearchPopup({ onClose }) {
         {!loading && allResults.length === 0 && q.length >= 2 && <div className="px-4 py-6 text-sm text-zinc-400 text-center">No results found</div>}
         {!loading && allResults.length > 0 && (
           <div className="py-2 max-h-80 overflow-auto">
-            {allResults.map((item, i) => (
-              <button key={i} onClick={() => { navigate(item.url); onClose(); }} className="w-full text-left px-4 py-2.5 hover:bg-zinc-50 flex items-center gap-3" data-testid={`search-result-${i}`}>
+            {allResults.map((item) => (
+              <button key={item.url || item.id} onClick={() => { navigate(item.url); onClose(); }} className="w-full text-left px-4 py-2.5 hover:bg-zinc-50 flex items-center gap-3" data-testid={`search-result-${item.type}-${item.id}`}>
                 <span className="text-xs font-mono bg-zinc-100 text-zinc-500 px-1.5 py-0.5 rounded-sm uppercase tracking-widest">{item.type?.replace("_"," ")}</span>
                 <span className="text-sm text-zinc-900">{item.name || item.po_number || item.order_number || item.shipment_number || item.code}</span>
                 {item.status && <span className="ml-auto text-xs text-zinc-400 capitalize">{item.status}</span>}

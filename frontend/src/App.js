@@ -16,6 +16,9 @@ import Shipments from "@/pages/Shipments";
 import Traceability from "@/pages/Traceability";
 import AppLayout from "@/components/layout/AppLayout";
 
+// Roles that can create/edit styles — defined outside component to avoid inline array re-creation.
+const EDITOR_ROLES = ["admin", "designer", "merchandiser"];
+
 function ProtectedRoute({ children, roles }) {
   const { user, loading } = useAuth();
   if (loading) return (
@@ -48,7 +51,7 @@ function App() {
 
           {/* PLM */}
           <Route path="/dashboard" element={<ProtectedRoute><AppLayout><Dashboard /></AppLayout></ProtectedRoute>} />
-          <Route path="/styles/new" element={<ProtectedRoute roles={["admin","designer","merchandiser"]}><AppLayout><StyleCreate /></AppLayout></ProtectedRoute>} />
+          <Route path="/styles/new" element={<ProtectedRoute roles={EDITOR_ROLES}><AppLayout><StyleCreate /></AppLayout></ProtectedRoute>} />
           <Route path="/styles/:id" element={<ProtectedRoute><AppLayout><StyleDetail /></AppLayout></ProtectedRoute>} />
 
           {/* Supply Chain */}

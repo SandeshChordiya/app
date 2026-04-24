@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import client from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -52,7 +52,13 @@ export default function StyleDetail() {
       .then(r => { setStyle(r.data); setNewStatus(r.data.status); })
       .catch(() => navigate("/dashboard"))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, navigate]);
+
+  // Memoize to avoid re-running filter+join on every render.
+  const styleMeta = useMemo(
+    () => [style.category, style.season].filter(Boolean).join(" · "),
+    [style?.category, style?.season]
+  );
 
   const canEdit = ["admin", "designer", "merchandiser"].includes(user?.role);
 
@@ -118,9 +124,7 @@ export default function StyleDetail() {
               )}
             </div>
             <h1 className="text-xl font-bold text-zinc-950 font-heading" data-testid="style-name">{style.name}</h1>
-            <p className="text-zinc-500 text-xs mt-0.5">
-              {[style.category, style.season].filter(Boolean).join(" · ")}
-            </p>
+              {styleMeta && <p className="text-zinc-500 text-xs mt-0.5">{styleMeta}</p>}
           </div>
         </div>
       </div>

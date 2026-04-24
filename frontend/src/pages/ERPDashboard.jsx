@@ -2,13 +2,22 @@ import { useState, useEffect } from "react";
 import client from "@/api/client";
 import { Link } from "react-router-dom";
 import {
-  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis,
+  BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from "recharts";
-import { AlertTriangle, TrendingUp, Package, Factory, Ship, Scissors, CheckCircle, Clock } from "lucide-react";
+import { AlertTriangle, Package, Factory, Ship, Scissors, CheckCircle } from "lucide-react";
 
 const CHART_COLORS = { ordered: "#09090B", received: "#16A34A", shortage: "#DC2626", in_transit: "#2563EB", delivered: "#D97706" };
 const ORDER_STATUS_COLORS = { new: "#A1A1AA", confirmed: "#2563EB", in_production: "#D97706", ready: "#7C3AED", shipped: "#16A34A", delivered: "#059669", cancelled: "#DC2626" };
+
+// Extracted chart config constants to prevent inline object re-creation on every render.
+const CHART_MARGIN = { top: 0, right: 0, bottom: 0, left: 0 };
+const AXIS_TICK_STYLE = { fontSize: 10, fontFamily: "IBM Plex Mono" };
+const Y_AXIS_TICK = { fontSize: 10 };
+const TOOLTIP_STYLE = { fontSize: 12, borderRadius: 2, border: "1px solid #e4e4e7" };
+const LEGEND_STYLE = { fontSize: 11 };
+const PIE_TOOLTIP_STYLE = { fontSize: 11, borderRadius: 2 };
+const BAR_RADIUS = [2, 2, 0, 0];
 
 function KPICard({ label, value, sub, icon: Icon, color = "text-zinc-950", alert }) {
   return (
@@ -88,15 +97,15 @@ export default function ERPDashboard() {
             <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">No fabric order data yet</div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={fabricChart} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+              <BarChart data={fabricChart} margin={CHART_MARGIN}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fontFamily: "IBM Plex Mono" }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 2, border: "1px solid #e4e4e7" }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="ordered" name="Ordered" fill={CHART_COLORS.ordered} radius={[2, 2, 0, 0]} />
-                <Bar dataKey="received" name="Received" fill={CHART_COLORS.received} radius={[2, 2, 0, 0]} />
-                <Bar dataKey="shortage" name="Shortage" fill={CHART_COLORS.shortage} radius={[2, 2, 0, 0]} />
+                <XAxis dataKey="name" tick={AXIS_TICK_STYLE} />
+                <YAxis tick={Y_AXIS_TICK} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Legend wrapperStyle={LEGEND_STYLE} />
+                <Bar dataKey="ordered" name="Ordered" fill={CHART_COLORS.ordered} radius={BAR_RADIUS} />
+                <Bar dataKey="received" name="Received" fill={CHART_COLORS.received} radius={BAR_RADIUS} />
+                <Bar dataKey="shortage" name="Shortage" fill={CHART_COLORS.shortage} radius={BAR_RADIUS} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -109,15 +118,15 @@ export default function ERPDashboard() {
             <div className="h-48 flex items-center justify-center text-zinc-400 text-sm">No production data yet</div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={prodChart} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+              <BarChart data={prodChart} margin={CHART_MARGIN}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fontFamily: "IBM Plex Mono" }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 2, border: "1px solid #e4e4e7" }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="planned" name="Planned" fill={CHART_COLORS.ordered} radius={[2, 2, 0, 0]} />
-                <Bar dataKey="finished" name="Finished" fill={CHART_COLORS.received} radius={[2, 2, 0, 0]} />
-                <Bar dataKey="rejected" name="Rejected" fill={CHART_COLORS.shortage} radius={[2, 2, 0, 0]} />
+                <XAxis dataKey="name" tick={AXIS_TICK_STYLE} />
+                <YAxis tick={Y_AXIS_TICK} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Legend wrapperStyle={LEGEND_STYLE} />
+                <Bar dataKey="planned" name="Planned" fill={CHART_COLORS.ordered} radius={BAR_RADIUS} />
+                <Bar dataKey="finished" name="Finished" fill={CHART_COLORS.received} radius={BAR_RADIUS} />
+                <Bar dataKey="rejected" name="Rejected" fill={CHART_COLORS.shortage} radius={BAR_RADIUS} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -139,7 +148,7 @@ export default function ERPDashboard() {
                     <Cell key={entry.name} fill={ORDER_STATUS_COLORS[entry.name] || "#a1a1aa"} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ fontSize: 11, borderRadius: 2 }} />
+                <Tooltip contentStyle={PIE_TOOLTIP_STYLE} />
               </PieChart>
             </ResponsiveContainer>
           )}
