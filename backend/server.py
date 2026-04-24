@@ -63,27 +63,8 @@ async def health():
 
 
 async def run_org_migration():
-    """Idempotently add org_id column to existing tables"""
-    tables = ["users", "styles", "style_images", "colorways", "sizes", "materials",
-              "tech_packs", "bom_items", "costings", "vendor_quotes", "samples",
-              "milestones", "vendors", "style_vendors", "files", "comments", "activity_logs"]
-    async with AsyncSessionLocal() as db:
-        try:
-            async with db.begin():
-                for table in tables:
-                    await db.execute(text(f"""
-                        DO $$ BEGIN
-                            IF NOT EXISTS (
-                                SELECT 1 FROM information_schema.columns
-                                WHERE table_name='{table}' AND column_name='org_id'
-                            ) THEN
-                                ALTER TABLE {table} ADD COLUMN org_id INTEGER;
-                            END IF;
-                        END $$;
-                    """))
-            logger.info("org_id columns migration complete")
-        except Exception as e:
-            logger.error(f"Migration error: {e}")
+    """SQLite: tables are created fresh via create_all with all columns — no ALTER TABLE needed."""
+    logger.info("Schema ready (SQLite: create_all handles all columns)")
 
 
 async def seed_default_org_and_admin():

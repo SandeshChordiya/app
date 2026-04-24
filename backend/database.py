@@ -8,7 +8,9 @@ from base import Base  # noqa: F401 – re-exported so callers can still do `fro
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 
-engine = create_async_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
+# SQLite needs check_same_thread=False; PostgreSQL needs pool_pre_ping=True
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+engine = create_async_engine(DATABASE_URL, echo=False, connect_args=connect_args)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
 

@@ -2,9 +2,8 @@ from __future__ import annotations
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import (
     String, Integer, Boolean, DateTime, Text, ForeignKey,
-    Numeric, Date, UniqueConstraint
+    Numeric, Date, UniqueConstraint, JSON
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime, timezone
 from typing import Optional, List
 from base import Base
@@ -22,7 +21,7 @@ class Organization(Base):
     name: Mapped[str] = mapped_column(String(255))
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     plan: Mapped[str] = mapped_column(String(50), default="trial")
-    settings: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
+    settings: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -140,7 +139,7 @@ class TechPack(Base):
     construction_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     packaging_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     wash_care: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    measurements: Mapped[Optional[list]] = mapped_column(JSONB, nullable=True)
+    measurements: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     style: Mapped["Style"] = relationship("Style", back_populates="tech_pack")
 
@@ -292,8 +291,8 @@ class ActivityLog(Base):
     action: Mapped[str] = mapped_column(String(50))
     entity_type: Mapped[str] = mapped_column(String(100))
     entity_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    old_values: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
-    new_values: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
+    old_values: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    new_values: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     style: Mapped[Optional["Style"]] = relationship("Style", back_populates="activity_logs")
     user: Mapped["User"] = relationship("User", back_populates="activity_logs")
