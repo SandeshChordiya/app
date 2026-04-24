@@ -28,3 +28,4 @@ emergentintegrations==0.1.0
 alembic==1.18.4
 asyncpg==0.31.0
 psycopg2-binary==2.9.11
+openpyxl>=3.1.5

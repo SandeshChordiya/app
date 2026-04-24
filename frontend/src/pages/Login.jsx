@@ -20,7 +20,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate("/dashboard");
+      navigate("/erp");
     } catch (err) {
       setError(formatApiError(err.response?.data?.detail) || err.message);
     } finally {

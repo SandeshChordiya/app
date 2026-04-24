@@ -1,0 +1,103 @@
+{
+  "summary": "Full backend + frontend testing of ThreadCore ERP v2 (Line Apparel). Backend: 15/18 tests pass (1 xfail shipments 500, 1 error fabric-orders 500, 1 failed warehouse allocation due to cascading failure). Frontend: All pages load correctly, sidebar navigation works, ERP dashboard shows 6 KPI cards. Critical: POST /api/fabric-orders and POST /api/shipments both return 500 due to SQLAlchemy lazy-load issue.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/fabric-orders",
+        "issue": "Returns 500 - SQLAlchemy MissingGreenlet error. create_fabric_order returns `order` ORM object directly. FabricOrderOut has `fabric: Optional[FabricOut]` field which triggers lazy load of the `fabric` relationship during Pydantic serialization. The `fabric` relationship is not eager-loaded in the create path (no selectinload used).",
+        "priority": "CRITICAL",
+        "rca": "In /app/backend/routers/fabric_orders.py line 55: `return order` - Pydantic serializes FabricOrderOut.fabric field by accessing order.fabric which triggers SQLAlchemy lazy load outside async context. Fix: after db.refresh(order), re-query with selectinload(FabricOrder.fabric), or manually construct dict like other endpoints do."
+      },
+      {
+        "endpoint": "POST /api/shipments",
+        "issue": "Returns 500 - SQLAlchemy MissingGreenlet error. create_shipment calls _ship_to_dict(shipment) after db.refresh(shipment). The _ship_to_dict function accesses s.items (relationship) which has not been eager-loaded - triggers lazy load.",
+        "priority": "CRITICAL",
+        "rca": "In /app/backend/routers/shipments.py line 51: after db.refresh(shipment), calling _ship_to_dict(shipment) accesses shipment.items relationship which wasn't loaded by the create statement. Fix: add selectinload(Shipment.items) to the create query, or initialize items=[] before calling _ship_to_dict."
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "POST /api/warehouse/allocations",
+        "issue": "Returns 400 'Insufficient stock' - this is expected behavior (correct validation). Only fails in tests because fabric orders 500 means no inventory was created. Not a bug."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Fabric Library - New Fabric button",
+        "issue": "Missing data-testid='add-fabric-btn' on the New Fabric button",
+        "selector": "button containing '+ New Fabric'",
+        "priority": "LOW"
+      },
+      {
+        "component": "Warehouse tabs",
+        "issue": "Missing data-testid='tab-inventory', 'tab-receipts', 'tab-allocations' on warehouse tabs. Actual tabs show as 'Stock (0)', 'Receipts (0)', 'Allocations (0)'",
+        "selector": "Warehouse tabs",
+        "priority": "LOW"
+      },
+      {
+        "component": "Sidebar nav - Production Orders",
+        "issue": "Missing data-testid='nav-production' on Production Orders nav item",
+        "selector": "Production Orders nav link",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Create Fabric Order (via UI New PO button)",
+        "issue": "Will fail with 500 because backend POST /api/fabric-orders returns 500",
+        "affected_selectors": ["[data-testid='new-po-btn']"]
+      },
+      {
+        "flow": "Create Shipment (via UI New Shipment button)",
+        "issue": "Will fail with 500 because backend POST /api/shipments returns 500",
+        "affected_selectors": ["New Shipment button"]
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "ERP Dashboard",
+        "issues": ["Dashboard looks clean and well-structured with proper grouping of KPI cards and charts"]
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_erp.py",
+    "/app/test_reports/pytest/erp_results.xml"
+  ],
+  "action_items": [
+    "CRITICAL FIX: POST /api/fabric-orders returns 500 - In fabric_orders.py create_fabric_order, after db.refresh(order), re-query with selectinload(FabricOrder.fabric) before returning, similar to list_fabric_orders. OR manually build response dict instead of returning ORM object directly.",
+    "CRITICAL FIX: POST /api/shipments returns 500 - In shipments.py create_shipment, shipment.items is lazy-loaded. Fix: either load with selectinload(Shipment.items) in the refresh query, or pass items=[] to _ship_to_dict since newly created shipments have no items. Quick fix: change _ship_to_dict to handle case where items relationship not loaded: `d['items'] = [...]` can be changed to `d['items'] = [] if not hasattr(s, '__dict__') or '_sa_instance_state' not in s.__dict__ else [...]` OR simply add `await db.refresh(shipment, ['items'])` after the first refresh.",
+    "LOW: Add data-testid='add-fabric-btn' to Fabric Library New Fabric button",
+    "LOW: Add data-testid='tab-inventory', 'tab-receipts', 'tab-allocations' to Warehouse page tabs",
+    "LOW: Add data-testid='nav-production' to Production Orders nav item in AppLayout.jsx"
+  ],
+  "critical_code_review_comments": [
+    "SQLAlchemy lazy-load pattern: The create_fabric_order endpoint returns the ORM object directly without eager-loading relationships, causing MissingGreenlet error. All POST endpoints returning schemas with relationship fields must use selectinload or build response dicts manually.",
+    "fabric_orders.py list_fabric_orders already manually builds the response dict (line 33-35) but create_fabric_order (line 55) returns the raw ORM object - inconsistency that causes the 500.",
+    "shipments.py _ship_to_dict helper is correctly used by list and get endpoints (which use selectinload) but create_shipment accesses items without loading first.",
+    "Production/Customer Orders both require style_id as mandatory field - with a reset DB this creates dependency issues. Consider making style_id optional."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_erp.py"
+  ],
+  "success_rate": {
+    "backend": "83% (15/18 pass, 1 xfail, 1 error cascade from fabric-orders 500)",
+    "frontend": "85% (all pages load and navigate correctly; create flows for fabric-orders and shipments blocked by backend 500 bugs)"
+  },
+  "seed_data_creation": "Created TEST-FAB-001 (Test Cotton Poplin) fabric via backend test; created TEST-STYLE-ERP style for production/customer order tests",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Two critical 500 bugs: (1) POST /api/fabric-orders - lazy load on FabricOrderOut.fabric; (2) POST /api/shipments - lazy load on Shipment.items in _ship_to_dict. Both same root cause as iteration_1 comments bug. After fix, also verify goods receipt (POST /api/fabric-orders/{id}/receipts), warehouse allocation (POST /api/warehouse/allocations), and KPI dashboard updates. The Fabric Library UI shows 'New Fabric' button but no add-fabric-btn testid. Warehouse tabs show 'Stock/Receipts/Allocations' not matching expected testids.",
+  "rca_of_issues": {
+    "fabric_orders_500": {
+      "root_cause": "create_fabric_order returns raw ORM object. FabricOrderOut schema has `fabric: Optional[FabricOut]` field. Pydantic with from_attributes=True accesses order.fabric (lazy relationship) outside async context.",
+      "fix": "After db.flush()/refresh, re-query: result = await db.execute(select(FabricOrder).where(FabricOrder.id == order.id).options(selectinload(FabricOrder.fabric))); return result.scalar_one()"
+    },
+    "shipments_500": {
+      "root_cause": "_ship_to_dict(shipment) called after db.refresh(shipment) but items relationship not loaded. s.items triggers MissingGreenlet.",
+      "fix": "In create_shipment, after refresh: re-query with selectinload(Shipment.items). OR pass explicitly: d['items'] = [] for newly created shipments (they always start empty)."
+    }
+  }
+}

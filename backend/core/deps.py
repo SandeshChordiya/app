@@ -49,6 +49,7 @@ async def log_activity(
     entity_type: str,
     entity_id: Optional[int] = None,
     style_id: Optional[int] = None,
+    org_id: Optional[int] = None,
     old_values: Optional[dict] = None,
     new_values: Optional[dict] = None,
 ):
@@ -58,9 +59,34 @@ async def log_activity(
         entity_type=entity_type,
         entity_id=entity_id,
         style_id=style_id,
+        org_id=org_id,
         old_values=old_values,
         new_values=new_values,
         created_at=datetime.now(timezone.utc),
     )
     db.add(log)
+    await db.flush()
+
+
+async def create_notification(
+    db: AsyncSession,
+    org_id: int,
+    title: str,
+    message: str,
+    type: str = "info",
+    entity_type: Optional[str] = None,
+    entity_id: Optional[int] = None,
+    user_id: Optional[int] = None,
+):
+    from models import Notification
+    notif = Notification(
+        org_id=org_id,
+        user_id=user_id,
+        title=title,
+        message=message,
+        type=type,
+        entity_type=entity_type,
+        entity_id=entity_id,
+    )
+    db.add(notif)
     await db.flush()
