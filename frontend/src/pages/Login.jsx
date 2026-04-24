@@ -35,7 +35,7 @@ export default function Login() {
         <div>
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 bg-white rounded-sm"></div>
-            <span className="text-white font-bold text-lg font-heading">ThreadCore</span>
+            <span className="text-white font-bold text-lg font-heading">Line Apparel</span>
           </div>
         </div>
         <div>
@@ -58,7 +58,7 @@ export default function Login() {
         <div className="w-full max-w-sm animate-fade-in">
           <div className="lg:hidden flex items-center gap-2 mb-10">
             <div className="w-5 h-5 bg-zinc-950 rounded-sm"></div>
-            <span className="font-bold text-lg font-heading">ThreadCore PLM</span>
+            <span className="font-bold text-lg font-heading">Line Apparel PLM</span>
           </div>
 
           <h1 className="text-3xl font-bold text-zinc-950 mb-2 font-heading">Sign in</h1>
@@ -109,7 +109,7 @@ export default function Login() {
           </form>
 
           <p className="text-zinc-400 text-xs mt-8 text-center">
-            ThreadCore PLM &copy; 2026. All rights reserved.
+            Line Apparel PLM &copy; 2026. All rights reserved.
           </p>
         </div>
       </div>
