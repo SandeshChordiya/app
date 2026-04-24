@@ -109,9 +109,8 @@ export default function Traceability() {
             {result.timeline.map((stage, index) => {
               const nodeStatus = getNodeStatus(stage);
               const NodeIcon = STAGE_ICONS[nodeStatus] || Circle;
-              const isLast = index === result.timeline.length - 1;
               return (
-                <div key={index} className="relative" data-testid={`trace-stage-${index}`}>
+                <div key={`${stage.stage}-${index}`} className="relative" data-testid={`trace-stage-${index}`}>
                   {/* Node dot */}
                   <div className={`absolute -left-[41px] w-4 h-4 rounded-full border-2 border-white ${STAGE_NODE_COLORS[nodeStatus]}`} />
 

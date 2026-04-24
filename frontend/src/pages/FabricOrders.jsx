@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import client from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,15 +22,14 @@ export default function FabricOrders() {
   const [saving, setSaving] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
 
-  useEffect(() => { load(); client.get("/fabrics").then(r => setFabrics(r.data)); }, []);
-
-  const load = async () => {
+  const load = useCallback(async () => {
     const params = statusFilter !== "all" ? { status: statusFilter } : {};
     const res = await client.get("/fabric-orders", { params });
     setOrders(res.data);
-  };
+  }, [statusFilter]);
 
-  useEffect(() => { load(); }, [statusFilter]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { client.get("/fabrics").then(r => setFabrics(r.data)); }, []);
 
   const handleCreate = async (e) => {
     e.preventDefault(); setSaving(true);

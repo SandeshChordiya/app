@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import client from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,15 +22,15 @@ export default function CustomerOrders() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { load(); client.get("/styles").then(r => setStyles(r.data)); }, []);
-  useEffect(() => { load(); }, [statusFilter]);
-
-  const load = async () => {
+  const load = useCallback(async () => {
     const params = {};
     if (statusFilter !== "all") params.status = statusFilter;
     const res = await client.get("/customer-orders", { params });
     setOrders(res.data);
-  };
+  }, [statusFilter]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { client.get("/styles").then(r => setStyles(r.data)); }, []);
 
   const filtered = orders.filter(o =>
     o.order_number.toLowerCase().includes(search.toLowerCase()) ||

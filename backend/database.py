@@ -1,16 +1,15 @@
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy.orm import DeclarativeBase
 import os
 from typing import AsyncGenerator
+
+# Import Base from the dedicated base module to avoid circular imports.
+# models.py also imports from base.py, so no import cycle exists.
+from base import Base  # noqa: F401 – re-exported so callers can still do `from database import Base`
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 
 engine = create_async_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
-
-
-class Base(DeclarativeBase):
-    pass
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -24,6 +23,12 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db():
-    from models import Base as ModelBase  # noqa: F401 - import all models
+    """Create all tables that are registered on Base.metadata.
+
+    Importing models here (inside the function) is intentional: it registers
+    all ORM models on Base.metadata before create_all() runs, while avoiding
+    a module-level circular import.
+    """
+    import models  # noqa: F401 – side-effect: registers all ORM models
     async with engine.begin() as conn:
-        await conn.run_sync(ModelBase.metadata.create_all)
+        await conn.run_sync(Base.metadata.create_all)

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import client from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,13 +19,17 @@ export default function Warehouse() {
   const [allocForm, setAllocForm] = useState({ fabric_id: "", style_id: "", allocated_qty: "", yield_ratio: "", notes: "" });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { load(); client.get("/fabrics").then(r => setFabrics(r.data)); client.get("/styles").then(r => setStyles(r.data)); }, []);
-
-  const load = () => {
+  const load = useCallback(() => {
     client.get("/warehouse/inventory").then(r => setInventory(r.data)).catch(() => {});
     client.get("/warehouse/receipts").then(r => setReceipts(r.data)).catch(() => {});
     client.get("/warehouse/allocations").then(r => setAllocations(r.data)).catch(() => {});
-  };
+  }, []);
+
+  useEffect(() => {
+    load();
+    client.get("/fabrics").then(r => setFabrics(r.data));
+    client.get("/styles").then(r => setStyles(r.data));
+  }, [load]);
 
   const handleAllocate = async (e) => {
     e.preventDefault(); setSaving(true);

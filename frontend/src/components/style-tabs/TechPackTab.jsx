@@ -102,7 +102,7 @@ export default function TechPackTab({ styleId, canEdit }) {
             </thead>
             <tbody>
               {measurements.map((m, i) => (
-                <tr key={i} className="border-b border-zinc-50">
+                <tr key={m.position || `measure-${i}`} className="border-b border-zinc-50">
                   <td className="px-4 py-2.5 text-zinc-900">{m.position}</td>
                   <td className="px-4 py-2.5 text-right font-mono text-zinc-700">{m.value}</td>
                   <td className="px-4 py-2.5 text-right font-mono text-zinc-500">±{m.tolerance}</td>

@@ -8,10 +8,14 @@ import os
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@threadcore.com")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+
+
 @pytest.fixture(scope="module")
 def session():
     s = requests.Session()
-    resp = s.post(f"{BASE_URL}/api/auth/login", json={"email": "admin@threadcore.com", "password": "admin123"})
+    resp = s.post(f"{BASE_URL}/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
     assert resp.status_code == 200, f"Login failed: {resp.text}"
     return s
 
@@ -34,11 +38,11 @@ def test_health():
 
 # --- Auth: login returns user fields directly (no "user" wrapper) ---
 def test_login_success():
-    r = requests.post(f"{BASE_URL}/api/auth/login", json={"email": "admin@threadcore.com", "password": "admin123"})
+    r = requests.post(f"{BASE_URL}/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
     assert r.status_code == 200
     data = r.json()
     assert "email" in data
-    assert data["email"] == "admin@threadcore.com"
+    assert data["email"] == ADMIN_EMAIL
 
 def test_login_bad_credentials():
     r = requests.post(f"{BASE_URL}/api/auth/login", json={"email": "bad@x.com", "password": "wrong"})

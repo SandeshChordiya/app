@@ -31,6 +31,8 @@ export default function ERPDashboard() {
   const [shipTimeline, setShipTimeline] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Fetch all dashboard data once on mount — no reactive dependencies needed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     Promise.all([
       client.get("/dashboard/kpi"),
@@ -133,8 +135,8 @@ export default function ERPDashboard() {
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
                 <Pie data={orderChart} cx="50%" cy="50%" innerRadius={50} outerRadius={75} dataKey="value" label={({ name, value }) => `${name}: ${value}`} labelLine={false} fontSize={10}>
-                  {orderChart.map((entry, index) => (
-                    <Cell key={index} fill={ORDER_STATUS_COLORS[entry.name] || "#a1a1aa"} />
+                  {orderChart.map((entry) => (
+                    <Cell key={entry.name} fill={ORDER_STATUS_COLORS[entry.name] || "#a1a1aa"} />
                   ))}
                 </Pie>
                 <Tooltip contentStyle={{ fontSize: 11, borderRadius: 2 }} />

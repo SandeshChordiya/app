@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import client from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,14 +23,14 @@ export default function Production() {
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => { load(); client.get("/styles").then(r => setStyles(r.data)); }, []);
-  useEffect(() => { load(); }, [statusFilter]);
-
-  const load = async () => {
+  const load = useCallback(async () => {
     const params = statusFilter !== "all" ? { status: statusFilter } : {};
     const res = await client.get("/production", { params });
     setOrders(res.data);
-  };
+  }, [statusFilter]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { client.get("/styles").then(r => setStyles(r.data)); }, []);
 
   const open = (item) => {
     setEditItem(item || null);

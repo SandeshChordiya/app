@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import client from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,14 +24,17 @@ export default function Shipments() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { load(); client.get("/customer-orders").then(r => setCustOrders(r.data)); client.get("/styles").then(r => setStyles(r.data)); }, []);
-  useEffect(() => { load(); }, [statusFilter]);
-
-  const load = async () => {
+  const load = useCallback(async () => {
     const params = statusFilter !== "all" ? { status: statusFilter } : {};
     const res = await client.get("/shipments", { params });
     setShipments(res.data);
-  };
+  }, [statusFilter]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    client.get("/customer-orders").then(r => setCustOrders(r.data));
+    client.get("/styles").then(r => setStyles(r.data));
+  }, []);
 
   const open = (item) => {
     setEditItem(item || null);
