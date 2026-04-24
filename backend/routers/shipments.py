@@ -46,8 +46,10 @@ async def create_shipment(
     event = WorkflowEvent(org_id=org_id, entity_type="shipment", entity_id=shipment.id, from_status=None, to_status="draft", triggered_by=current_user.id)
     db.add(event)
     await db.flush()
-    await db.refresh(shipment)
     await log_activity(db, current_user.id, "CREATE", "shipment", shipment.id, org_id=org_id, new_values={"shipment_number": shipment.shipment_number})
+    # Re-query with items eager-loaded
+    fresh = await db.execute(select(Shipment).where(Shipment.id == shipment.id).options(selectinload(Shipment.items)))
+    shipment = fresh.scalar_one()
     return _ship_to_dict(shipment)
 
 

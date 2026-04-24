@@ -51,8 +51,13 @@ async def create_fabric_order(
     db.add(event)
     await db.flush()
     await db.refresh(order)
+    # Re-query with eager-loaded fabric to avoid lazy-load issue
+    fresh = await db.execute(select(FabricOrder).where(FabricOrder.id == order.id).options(selectinload(FabricOrder.fabric)))
+    order = fresh.scalar_one()
+    d = {c.name: getattr(order, c.name) for c in order.__table__.columns}
+    d["fabric"] = order.fabric
     await log_activity(db, current_user.id, "CREATE", "fabric_order", order.id, org_id=org_id, new_values={"po_number": order.po_number, "ordered_qty": float(order.ordered_qty)})
-    return order
+    return d
 
 
 @router.get("/{order_id}", response_model=FabricOrderOut)
