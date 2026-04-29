@@ -1,123 +1,116 @@
 {
-  "theme": "LIGHT",
-  "archetype": "4 (Swiss & High-Contrast)",
-  "design_philosophy": "Objective, rigid, function-first, and high-density enterprise ERP. The system prioritizes data legibility and operational clarity over decorative elements. Pure black and white foundations with highly specific signal colors for supply chain statuses (shortages, delays, shipped).",
-  "colors": {
-    "background": "#FAFAFA",
-    "sidebar_background": "#09090B",
-    "sidebar_text": "#FAFAFA",
-    "sidebar_text_muted": "#A1A1AA",
-    "sidebar_border": "#27272A",
-    "sidebar_hover": "#27272A",
-    "sidebar_active": "#3F3F46",
-    "card_background": "#FFFFFF",
-    "card_border": "#E4E4E7",
-    "text_primary": "#09090B",
-    "text_secondary": "#52525B",
-    "text_muted": "#71717A",
-    "primary": "#000000",
-    "primary_foreground": "#FFFFFF",
-    "secondary": "#F4F4F5",
-    "secondary_foreground": "#09090B",
-    "accent": "#F4F4F5",
-    "accent_foreground": "#09090B",
-    "border": "#E4E4E7",
-    "input": "#E4E4E7",
-    "ring": "#09090B",
-    "radius": "0.125rem",
-    "signal": {
-      "error": "#DC2626",
-      "error_bg": "#FEF2F2",
-      "warning": "#D97706",
-      "warning_bg": "#FFFBEB",
-      "success": "#16A34A",
-      "success_bg": "#F0FDF4",
-      "info": "#2563EB",
-      "info_bg": "#EFF6FF"
-    },
-    "chart": {
-      "ordered": "#09090B",
-      "produced": "#16A34A",
-      "shortage": "#DC2626",
-      "in_transit": "#2563EB",
-      "delivered": "#D97706"
-    }
+  "theme_and_archetype": {
+    "domain": "Apparel ERP + PLM / SaaS",
+    "theme": "LIGHT",
+    "archetype": "Archetype 4 (Swiss & High-Contrast)",
+    "description": "Functional, dense, and objective UI meant for manufacturing and factory environments. High scanability with color as a purely functional indicator. Features a dark zinc sidebar with white content cards to separate navigation from action areas."
   },
   "typography": {
-    "headings_font": "Chivo",
-    "body_font": "IBM Plex Sans",
-    "mono_font": "IBM Plex Mono",
-    "h1": "text-2xl sm:text-3xl font-black tracking-tight text-zinc-950",
-    "h2": "text-xl sm:text-2xl font-bold tracking-tight text-zinc-950",
-    "h3": "text-lg font-bold tracking-tight text-zinc-950",
-    "h4": "text-base font-semibold tracking-tight text-zinc-900",
-    "body": "text-sm text-zinc-700 leading-relaxed",
-    "small": "text-xs text-zinc-500",
-    "mono_label": "font-mono text-xs uppercase tracking-widest text-zinc-500"
+    "headings": {
+      "font_family": "Chivo, sans-serif",
+      "style_instructions": "Use for all page titles, widget headers, and critical numeric values. Tightly tracked (tracking-tight) to feel precise."
+    },
+    "body": {
+      "font_family": "IBM Plex Sans, sans-serif",
+      "style_instructions": "Optimal legibility for dense tables, forms, and secondary text. Increase tracking slightly for labels to improve readability on factory laptop screens."
+    },
+    "sizes": {
+      "h1": "text-3xl sm:text-4xl",
+      "h2": "text-xl sm:text-2xl",
+      "h3": "text-lg",
+      "body": "text-sm",
+      "labels": "text-xs uppercase tracking-[0.1em]"
+    }
   },
-  "layout": {
-    "sidebar_width": "w-64",
-    "main_content": "bg-zinc-50 min-h-screen pl-64",
-    "container": "p-6 md:p-8 max-w-[1600px] mx-auto",
-    "grid_system": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6",
-    "card_style": "bg-white border border-zinc-200 rounded-sm shadow-sm hover:shadow-md transition-shadow duration-200"
+  "color_palette": {
+    "backgrounds": {
+      "app_bg": "#F4F4F5",
+      "sidebar_bg": "#18181B",
+      "card_bg": "#FFFFFF"
+    },
+    "text": {
+      "primary": "#09090B",
+      "secondary": "#71717A",
+      "sidebar_text": "#A1A1AA",
+      "sidebar_text_active": "#FFFFFF"
+    },
+    "accents": {
+      "brand_primary": "#09090B",
+      "brand_hover": "#27272A",
+      "border": "#E4E4E7",
+      "border_dark": "#27272A"
+    },
+    "status": {
+      "on_track": { "bg": "#D1FAE5", "text": "#065F46", "indicator": "#10B981" },
+      "at_risk": { "bg": "#FEF3C7", "text": "#92400E", "indicator": "#F59E0B" },
+      "delayed": { "bg": "#FEE2E2", "text": "#991B1B", "indicator": "#EF4444" }
+    }
+  },
+  "layout_and_spacing": {
+    "grid_system": "MODE B: THE 'CONTROL ROOM' GRID",
+    "sidebar": "w-64 fixed left-0 top-0 h-screen",
+    "main_content": "ml-64 p-6 lg:p-8",
+    "container_padding": "p-6",
+    "table_density": "py-2 px-3 for table cells to allow maximum scannability without feeling crushed.",
+    "borders": "Flat UI pattern. Use 1px border (#E4E4E7) for cards and inputs. NO heavy drop shadows. Rely on structural grid."
   },
   "components": {
     "buttons": {
-      "primary": "bg-zinc-950 text-white hover:bg-zinc-800 rounded-sm px-4 py-2 text-sm font-medium transition-colors",
-      "secondary": "bg-white border border-zinc-200 text-zinc-900 hover:bg-zinc-50 rounded-sm px-4 py-2 text-sm font-medium transition-colors",
-      "destructive": "bg-red-600 text-white hover:bg-red-700 rounded-sm px-4 py-2 text-sm font-medium transition-colors",
-      "ghost": "hover:bg-zinc-100 text-zinc-700 hover:text-zinc-950 rounded-sm px-4 py-2 text-sm font-medium transition-colors"
+      "primary": "bg-zinc-900 text-white rounded-md px-4 py-2 hover:bg-zinc-800 transition-colors focus:ring-2 focus:ring-zinc-400 focus:outline-none",
+      "secondary": "bg-white text-zinc-900 border border-zinc-200 rounded-md px-4 py-2 hover:bg-zinc-50 transition-colors",
+      "excel_export": "bg-white border-2 border-green-600 text-green-700 font-semibold flex items-center gap-2 hover:bg-green-50 transition-colors rounded-md px-4 py-2"
     },
-    "tables": {
-      "container": "border border-zinc-200 rounded-sm overflow-hidden bg-white",
-      "header": "bg-zinc-50 border-b border-zinc-200 font-medium text-zinc-700 text-sm whitespace-nowrap px-4 py-3 text-left",
-      "row": "border-b border-zinc-100 hover:bg-zinc-50/50 transition-colors cursor-pointer",
-      "cell": "px-4 py-3 text-sm text-zinc-800",
-      "pagination": "flex items-center justify-between px-4 py-3 bg-white border-t border-zinc-200"
+    "cards": {
+      "default": "bg-white border border-zinc-200 rounded-lg shadow-sm"
     },
-    "badges": {
-      "base": "inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium uppercase tracking-wider",
-      "success": "bg-green-100 text-green-800 border border-green-200",
-      "warning": "bg-amber-100 text-amber-800 border border-amber-200",
-      "error": "bg-red-100 text-red-800 border border-red-200",
-      "info": "bg-blue-100 text-blue-800 border border-blue-200",
-      "neutral": "bg-zinc-100 text-zinc-800 border border-zinc-200"
+    "wip_tracker_pipeline": {
+      "description": "Visual Stage Tracker per Order (Trim -> Label -> 1st Fit -> 2nd Fit -> PP Sample -> Inline -> Final -> TOP Approval)",
+      "styling": "Use an interconnected stepper or a dense kanban cell view. Completed stages in solid green/zinc, current stage pulsing or highlighted, pending stages grayed out."
     },
-    "kpi_cards": {
-      "wrapper": "p-5 flex flex-col gap-2",
-      "label": "text-sm font-medium text-zinc-500 flex items-center gap-2",
-      "value": "text-3xl font-bold font-mono text-zinc-950",
-      "trend_up": "text-green-600 flex items-center text-sm font-medium",
-      "trend_down": "text-red-600 flex items-center text-sm font-medium"
+    "tabs": {
+      "styling": "Underline style tabs for Style Detail page (Overview, BOM, Costing, Orders, History). h-auto, not restricted by Shadcn fixed height. Active state bold with 2px bottom border."
     },
-    "traceability_timeline": {
-      "container": "relative pl-8 border-l-2 border-zinc-200 space-y-8 mt-6",
-      "node": "absolute -left-[9px] w-4 h-4 rounded-full border-2 border-white bg-zinc-300",
-      "node_completed": "absolute -left-[9px] w-4 h-4 rounded-full border-2 border-white bg-zinc-950",
-      "node_active": "absolute -left-[9px] w-4 h-4 rounded-full border-2 border-white bg-blue-600 shadow-[0_0_0_4px_rgba(37,99,235,0.2)]",
-      "node_error": "absolute -left-[9px] w-4 h-4 rounded-full border-2 border-white bg-red-600",
-      "content": "bg-white border border-zinc-200 rounded-sm p-4 shadow-sm relative",
-      "date": "text-xs font-mono text-zinc-500 mb-1 block"
+    "forms": {
+      "inputs": "Shadcn custom inputs. border-zinc-300 rounded-md focus:ring-2 focus:ring-zinc-900. No native selects."
     }
   },
-  "visual_enhancers": {
-    "borders": "1px solid #E4E4E7 everywhere instead of shadows. Focus on pure 'Technical' grid look.",
-    "hover_states": "translate-y-[1px] shadow-sm, or background shift to #F4F4F5. Always ensure high contrast on hover.",
-    "icons": "lucide-react, keep sizing consistent (usually w-4 h-4 for inline, w-5 h-5 for sidebar).",
-    "charts": "Recharts. Avoid default colors. Use the specific chart colors defined above for semantic meaning."
+  "interactive_motion": {
+    "hover_states": "All interactive rows in WIP tables must have hover:bg-zinc-50 for optical tracking.",
+    "transitions": "transition-all duration-200 ease-in-out on interactive elements."
   },
-  "media": {
-    "fabric_rolls": "https://images.unsplash.com/photo-1771098403201-8d0d32e2a062?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwyfHxmYWJyaWMlMjByb2xscyUyMHdhcmVob3VzZXxlbnwwfHx8fDE3NzcwMjg2MzR8MA&ixlib=rb-4.1.0&q=85",
-    "factory": "https://images.unsplash.com/photo-1768746350424-ee28a364dcf5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwyfHxhcHBhcmVsJTIwbWFudWZhY3R1cmluZyUyMGZhY3Rvcnl8ZW58MHx8fHwxNzc3MDI4NjM0fDA&ixlib=rb-4.1.0&q=85"
+  "image_urls": {
+    "style_placeholder": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/831c333d-dd24-4c24-b507-bf069322f1bd/images/26bfc9d85824a03484fbb5b5169da933e2d7cdadf86c9a49646a16bc34971932.png",
+      "description": "Minimalist apparel style flat sketch, use as default placeholder for Style Master thumbnails."
+    },
+    "login_background": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/831c333d-dd24-4c24-b507-bf069322f1bd/images/859ac8bbd6b883bf40a69651893c0a4d587f930ad684b2cad88ed468d0fcfa05.png",
+      "description": "Abstract minimalist 3d fabric wave, clean white and light grey tones, to be used in login or onboarding backgrounds."
+    },
+    "mood_images": [
+      {
+        "url": "https://images.pexels.com/photos/7283181/pexels-photo-7283181.jpeg",
+        "description": "Fashion design sketch context for empty states or dashboard banners."
+      },
+      {
+        "url": "https://images.pexels.com/photos/28460324/pexels-photo-28460324.jpeg",
+        "description": "Fabric rolls context for Fabric WIP sections or empty states."
+      }
+    ]
   },
-  "instructions_to_main_agent": [
-    "Strictly adhere to the dark sidebar (zinc-950) + light main content (zinc-50) layout.",
-    "Use Chivo for all headings and IBM Plex Sans for body text.",
-    "For PO codes, SKUs, and timeline dates, ALWAYS use IBM Plex Mono with tracking-widest.",
-    "All components must be visually rigid: rounded-sm only, relying on 1px borders rather than soft shadows.",
-    "Charts must use Recharts with the strict color palette defined in the chart section to convey clear supply chain status.",
-    "All interactive elements, forms, links, and table rows MUST have 'data-testid' following a kebab-case role-based convention.",
-    "Implement the traceability view using a vertical timeline where each node connects forward/backward entities."
-  ]
+  "pages": {
+    "Styles_List": "Search-heavy interface. Use a high-density data table with filters for Customer, Season, Category, Status. Style numbers (e.g. LA-SS26-001) should be bold and monospace for easy reading.",
+    "Style_Detail": "Tabbed layout is mandatory. Overview should show the style_placeholder image. Clear separation between BOM and Costing. History tab should look like an audit log.",
+    "Style_Create": "Auto-generation of style_no should be visible but read-only to prevent errors. Two-column form layout.",
+    "WIP_Dashboard": "Grouped by customer. Color-coded status dots (On Track, At Risk, Delayed). Alert prominence is key. Use drill-down architecture.",
+    "Order_Detail": "Feature the Visual Production Stage Tracker prominently at the top. Below, a timeline or update form for rapid stage changes.",
+    "WIP_Reports": "Data-heavy. Fabric and Garment WIP tables with a massive, distinct 'Export to Excel' button at the top right.",
+    "Stage_Config": "Admin only. Drag-and-drop sortable list for workflow stages (Trim, Label, etc.) to modify workflow templates.",
+    "ERP_Dashboard": "Level 1 Overview. Show aggregated KPI widgets (Total Styles, Orders at Risk, Delayed WIPs)."
+  },
+  "technical_rules": {
+    "testing_attributes": "All interactive elements, buttons, tabs, and critical data cells MUST include role-based data-testid attributes (e.g., data-testid='export-excel-button').",
+    "grid_nesting": "Ensure motion.div elements are direct children of grid containers if animating.",
+    "fonts_installation": "Remember to import/install IBM Plex Sans and Chivo fonts."
+  }
 }
