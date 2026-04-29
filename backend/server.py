@@ -49,7 +49,7 @@ async def health():
 
 # ─── Startup ──────────────────────────────────────────────────────────────────
 
-async def _ensure_org(db) -> "Organization":
+async def _ensure_org(db):  # returns Organization instance
     from sqlalchemy import select
     from models import Organization
     r = await db.execute(select(Organization).where(Organization.slug == "line-apparel"))
@@ -93,75 +93,74 @@ async def _seed_default_stage_templates(db, org_id: int) -> None:
     logger.info("Default stage templates seeded")
 
 
-async def _migrate_existing_data(db, org_id: int) -> None:
-    """One-time migration: copy core data from old tables into new schema."""
+async def _migrate_styles(db, org_id: int) -> int:
+    """Migrate styles from old schema. Returns count migrated."""
     from sqlalchemy import text, select
-    from models import StyleMaster, StyleCounter, Order, Costing
-
-    # Check if already migrated
-    existing_styles = await db.execute(select(StyleMaster).where(StyleMaster.org_id == org_id).limit(1))
-    if existing_styles.scalar_one_or_none():
-        return
-
-    logger.info("Running one-time data migration...")
+    from models import StyleMaster, StyleCounter, Costing
     migrated = 0
-
-    # Try to migrate from old styles table
     try:
-        old_styles = await db.execute(text("SELECT id, style_number, name, season, category, description, created_by, created_at FROM styles LIMIT 500"))
-        rows = old_styles.fetchall()
-        season_counters = {}
+        rows = (await db.execute(
+            text("SELECT id, style_number, name, season, category, description, created_by, created_at FROM styles LIMIT 500")
+        )).fetchall()
+        season_counters: dict[str, int] = {}
         for row in rows:
             season = row[3] or "MISC"
             season_counters[season] = season_counters.get(season, 0) + 1
             seq = season_counters[season]
             style_no = f"LA-{season}-{seq:03d}"
-            # Upsert counter
-            cr = await db.execute(select(StyleCounter).where(StyleCounter.org_id == org_id, StyleCounter.season == season))
-            ctr = cr.scalar_one_or_none()
+            ctr = (await db.execute(select(StyleCounter).where(StyleCounter.org_id == org_id, StyleCounter.season == season))).scalar_one_or_none()
             if not ctr:
                 db.add(StyleCounter(org_id=org_id, season=season, counter=seq))
             else:
                 ctr.counter = max(ctr.counter, seq)
-
-            new_style = StyleMaster(
-                style_no=style_no, style_name=row[2] or "Unnamed",
-                season=row[3], category=row[4], description=row[5],
-                org_id=org_id, created_by=row[6], created_at=row[8] if len(row) > 8 else datetime.now(timezone.utc),
-                status="active",
-            )
-            db.add(new_style)
+            db.add(StyleMaster(style_no=style_no, style_name=row[2] or "Unnamed", season=row[3],
+                               category=row[4], description=row[5], org_id=org_id, created_by=row[6],
+                               created_at=row[8] if len(row) > 8 else datetime.now(timezone.utc), status="active"))
             db.add(Costing(style_no=style_no, org_id=org_id))
             migrated += 1
-
         await db.flush()
-        logger.info(f"Migrated {migrated} styles")
     except Exception as e:
         logger.warning(f"Style migration skipped: {e}")
+    return migrated
 
-    # Migrate customer orders
+
+async def _migrate_orders(db, org_id: int) -> int:
+    """Migrate customer orders from old schema. Returns count migrated."""
+    from sqlalchemy import text, select
+    from models import StyleMaster, Order, ProductionTracking
+    from routers.orders import DEFAULT_GARMENT_STAGES
+    migrated = 0
     try:
-        style_map_res = await db.execute(select(StyleMaster.style_no).where(StyleMaster.org_id == org_id))
-        style_nos = [r[0] for r in style_map_res.all()]
-        if style_nos:
-            old_orders = await db.execute(text("SELECT id, customer_name, ordered_qty, etd, eta, created_at FROM customer_orders LIMIT 200"))
-            from routers.orders import DEFAULT_GARMENT_STAGES
-            for i, row in enumerate(old_orders.fetchall(), 1):
-                order = Order(
-                    order_id=f"ORD-{datetime.now(timezone.utc).year}-{i:03d}",
-                    style_no=style_nos[0],  # link to first style as placeholder
-                    org_id=org_id, customer=row[1] or "Unknown",
-                    quantity=row[2] or 0, planned_ship_date=row[3],
-                    created_at=row[5] if row[5] else datetime.now(timezone.utc),
-                )
-                db.add(order)
-                await db.flush()
-                from models import ProductionTracking
-                for s in DEFAULT_GARMENT_STAGES:
-                    db.add(ProductionTracking(order_id=order.id, org_id=org_id, stage_name=s["name"], stage_order=s["order"]))
+        style_nos = [r[0] for r in (await db.execute(select(StyleMaster.style_no).where(StyleMaster.org_id == org_id))).all()]
+        if not style_nos:
+            return 0
+        rows = (await db.execute(text("SELECT id, customer_name, ordered_qty, etd, eta, created_at FROM customer_orders LIMIT 200"))).fetchall()
+        for i, row in enumerate(rows, 1):
+            order = Order(order_id=f"ORD-{datetime.now(timezone.utc).year}-{i:03d}",
+                          style_no=style_nos[0], org_id=org_id,
+                          customer=row[1] or "Unknown", quantity=row[2] or 0,
+                          planned_ship_date=row[3], created_at=row[5] or datetime.now(timezone.utc))
+            db.add(order)
             await db.flush()
+            for s in DEFAULT_GARMENT_STAGES:
+                db.add(ProductionTracking(order_id=order.id, org_id=org_id, stage_name=s["name"], stage_order=s["order"]))
+            migrated += 1
+        await db.flush()
     except Exception as e:
         logger.warning(f"Order migration skipped: {e}")
+    return migrated
+
+
+async def _migrate_existing_data(db, org_id: int) -> None:
+    """One-time migration: copy core data from old tables into new schema."""
+    from sqlalchemy import select
+    from models import StyleMaster
+    if (await db.execute(select(StyleMaster).where(StyleMaster.org_id == org_id).limit(1))).scalar_one_or_none():
+        return  # already migrated
+    logger.info("Running one-time data migration…")
+    styles = await _migrate_styles(db, org_id)
+    orders = await _migrate_orders(db, org_id)
+    logger.info(f"Migrated {styles} styles, {orders} orders")
 
 
 async def seed():

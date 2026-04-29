@@ -18,6 +18,14 @@ const STAGE_STATUS_COLORS = {
   delayed:     "bg-red-100 text-red-700",
 };
 
+/** Returns the correct Tailwind class for a "days left" value. */
+function daysLeftClass(days) {
+  if (days == null) return "text-zinc-600";
+  if (days < 0) return "text-red-700";
+  if (days < 14) return "text-amber-600";
+  return "text-zinc-600";
+}
+
 export default function WIPDashboard() {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,7 +36,7 @@ export default function WIPDashboard() {
     try {
       const r = await client.get("/reports/wip/garment", { params: customerFilter ? { customer: customerFilter } : {} });
       setGroups(r.data);
-    } catch (e) { console.error(e); }
+    } catch { /* network error — show empty state */ }
     setLoading(false);
   }, [customerFilter]);
 
@@ -101,7 +109,7 @@ export default function WIPDashboard() {
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono text-zinc-700">{order.quantity?.toLocaleString()}</td>
                       <td className="px-3 py-2.5 font-mono text-zinc-600">{order.planned_ship_date || "—"}</td>
-                      <td className={`px-3 py-2.5 font-mono font-bold ${order.days_to_ship < 0 ? "text-red-700" : order.days_to_ship < 14 ? "text-amber-600" : "text-zinc-600"}`}>
+                      <td className={`px-3 py-2.5 font-mono font-bold ${daysLeftClass(order.days_to_ship)}`}>
                         {order.days_to_ship != null ? `${order.days_to_ship}d` : "—"}
                       </td>
                       {order.stages?.map(s => (

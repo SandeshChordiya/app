@@ -19,6 +19,7 @@ export default function StageConfig() {
     if (!selected && r.data.length > 0) { setSelected(r.data[0]); setStages(r.data[0].stages || []); }
   }, [selected]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
   const selectTemplate = (t) => { setSelected(t); setStages(t.stages || []); };
@@ -53,7 +54,7 @@ export default function StageConfig() {
     try {
       await client.put(`/stage-templates/${selected.id}`, { stages });
       load();
-    } catch (e) { console.error(e); }
+    } catch { /* save failed */ }
     setSaving(false);
   };
 
@@ -89,7 +90,7 @@ export default function StageConfig() {
               onClick={() => selectTemplate(t)} data-testid={`template-${t.id}`}>
               <div>
                 <p className="text-sm font-medium">{t.template_name}</p>
-                {t.is_default && <p className={`text-xs ${selected?.id === t.id ? "text-zinc-400" : "text-zinc-400"}`}>Default</p>}
+                {t.is_default && <p className="text-xs text-zinc-400">Default</p>}
               </div>
               {!t.is_default && (
                 <button onClick={e => { e.stopPropagation(); deleteTemplate(t.id); }} className={`${selected?.id === t.id ? "text-zinc-500 hover:text-red-300" : "text-zinc-300 hover:text-red-500"}`} data-testid={`delete-template-${t.id}`}>
@@ -117,7 +118,7 @@ export default function StageConfig() {
                 </tr></thead>
                 <tbody>
                   {stages.map((stage, idx) => (
-                    <tr key={idx} className="border-b border-zinc-100 hover:bg-zinc-50" data-testid={`stage-config-${idx}`}>
+                    <tr key={`${stage.name}-${idx}`} className="border-b border-zinc-100 hover:bg-zinc-50" data-testid={`stage-config-${idx}`}>
                       <td className="px-2 py-2.5">
                         <div className="flex flex-col gap-0.5">
                           <button onClick={() => moveStage(idx, -1)} disabled={idx === 0} className="text-zinc-300 hover:text-zinc-700 disabled:opacity-20 text-xs">▲</button>

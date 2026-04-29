@@ -52,7 +52,6 @@ export default function StyleDetail() {
       setStyle(s.data); setBom(b.data); setCosting(c.data); setOrders(o.data); setHistory(h.data);
       setEditForm({ style_name: s.data.style_name, customer: s.data.customer || "", category: s.data.category || "", description: s.data.description || "", status: s.data.status });
     } catch (e) { navigate("/styles"); }
-    setLoading(false);
   }, [styleNo, navigate]);
 
   useEffect(() => { load(); }, [load]);
@@ -71,7 +70,9 @@ export default function StyleDetail() {
       if (editBom) { await client.put(`/bom/${editBom.id}`, payload); }
       else { await client.post(`/styles/${styleNo}/bom`, payload); }
       setShowBomModal(false); load();
-    } catch (err) { console.error(err); }
+    } catch {
+      // Save failed — form stays open for retry
+    }
     setSaving(false);
   };
 

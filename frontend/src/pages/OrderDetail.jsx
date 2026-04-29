@@ -18,6 +18,14 @@ const STATUS_CONFIG = {
   delayed:     { color: "text-red-700", bg: "bg-red-50",       dot: "bg-red-500" },
 };
 
+/** Renders the correct icon for a production stage status — extracted to avoid nested ternaries. */
+function StageIcon({ status }) {
+  if (status === "completed")   return <CheckCircle size={14} className="text-white" strokeWidth={2} />;
+  if (status === "delayed")     return <AlertCircle size={14} className="text-red-600" strokeWidth={2} />;
+  if (status === "in_progress") return <Clock size={14} className="text-amber-600" strokeWidth={1.5} />;
+  return <Circle size={14} className="text-zinc-400" strokeWidth={1.5} />;
+}
+
 export default function OrderDetail() {
   const { orderId } = useParams();
   const navigate = useNavigate();
@@ -39,7 +47,7 @@ export default function OrderDetail() {
       ]);
       setOrder(o.data);
       setTracking(t.data);
-    } catch (e) { navigate("/styles"); }
+    } catch { /* load failed — redirect */ navigate("/styles"); }
     setLoading(false);
   }, [orderId, navigate]);
 
@@ -110,10 +118,7 @@ export default function OrderDetail() {
               <div key={stage.id} className="flex items-center shrink-0">
                 <div className={`flex flex-col items-center w-24 cursor-pointer group ${canUpdate ? "hover:opacity-80" : ""}`} onClick={() => canUpdate && openEdit(stage)} data-testid={`stage-${stage.stage_name.replace(/ /g, "-")}`}>
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-1.5 ${stage.status === "completed" ? "bg-zinc-900" : cfg.bg} transition-colors`}>
-                    {stage.status === "completed" ? <CheckCircle size={14} className="text-white" strokeWidth={2} /> :
-                     stage.status === "delayed" ? <AlertCircle size={14} className="text-red-600" strokeWidth={2} /> :
-                     stage.status === "in_progress" ? <Clock size={14} className="text-amber-600" strokeWidth={1.5} /> :
-                     <Circle size={14} className="text-zinc-400" strokeWidth={1.5} />}
+                    <StageIcon status={stage.status} />
                   </div>
                   <span className="text-xs text-center text-zinc-600 leading-tight">{stage.stage_name}</span>
                   <span className={`text-xs font-medium mt-0.5 ${cfg.color}`}>{stage.status.replace("_", " ")}</span>

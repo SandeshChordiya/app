@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 from typing import List, Optional
+from datetime import datetime, timezone
 
 from database import get_db
 from models import ActivityHistory, User
@@ -53,6 +53,6 @@ async def add_comment(
     return {
         "id": 0, "style_no": style_no, "order_id": data.order_id,
         "user_id": current_user.id, "action": data.action, "module": data.module,
-        "meta": data.meta, "created_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc),
+        "meta": data.meta, "created_at": datetime.now(timezone.utc),
         "user": None,
     }

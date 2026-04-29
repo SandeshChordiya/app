@@ -11,6 +11,14 @@ const STATUS_COLORS = {
 };
 const STAGE_COLORS = { pending: "bg-zinc-100 text-zinc-400", submitted: "bg-blue-50 text-blue-600", approved: "bg-emerald-100 text-emerald-700", in_progress: "bg-amber-50 text-amber-600", completed: "bg-emerald-200 text-emerald-800", delayed: "bg-red-100 text-red-700" };
 
+/** Returns Tailwind class for days-left cell coloring. */
+function daysLeftClass(days) {
+  if (days == null) return "text-zinc-600";
+  if (days < 0) return "text-red-700 bg-red-50";
+  if (days < 14) return "text-amber-600";
+  return "text-zinc-600";
+}
+
 export default function Reports() {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -22,7 +30,7 @@ export default function Reports() {
     try {
       const r = await client.get("/reports/wip/garment", { params: customerFilter ? { customer: customerFilter } : {} });
       setGroups(r.data);
-    } catch (e) { console.error(e); }
+    } catch { /* network error — report stays empty */ }
     setLoading(false);
   }, [customerFilter]);
 
@@ -37,7 +45,7 @@ export default function Reports() {
       const a = document.createElement("a");
       a.href = url; a.download = "garment_wip.xlsx"; document.body.appendChild(a);
       a.click(); document.body.removeChild(a);
-    } catch (e) { console.error(e); }
+    } catch { /* download failed */ }
     setExporting(false);
   };
 
@@ -107,7 +115,7 @@ export default function Reports() {
                   <td className="px-3 py-2.5 font-mono text-zinc-600 font-medium">{order.planned_ship_date || "—"}</td>
                   <td className="px-3 py-2.5 font-mono text-zinc-500">{order.ex_factory_date || "—"}</td>
                   <td className="px-3 py-2.5 text-zinc-500">{order.destination || "—"}</td>
-                  <td className={`px-3 py-2.5 text-center font-mono font-bold ${order.days_to_ship < 0 ? "text-red-700 bg-red-50" : order.days_to_ship < 14 ? "text-amber-600" : "text-zinc-600"}`}>
+                  <td className={`px-3 py-2.5 text-center font-mono font-bold ${daysLeftClass(order.days_to_ship)}`}>
                     {order.days_to_ship != null ? `${order.days_to_ship}d` : "—"}
                   </td>
                   {allStages.map(sn => {

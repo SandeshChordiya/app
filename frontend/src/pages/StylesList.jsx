@@ -30,7 +30,7 @@ export default function StylesList() {
       if (status !== "all") params.status = status;
       const r = await client.get("/styles", { params });
       setStyles(r.data);
-    } catch (e) { console.error(e); }
+    } catch { /* network error — table stays empty */ }
     setLoading(false);
   }, [q, season, category, status]);
 
