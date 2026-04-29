@@ -6,7 +6,7 @@ import jwt as pyjwt
 from datetime import datetime, timezone
 
 from database import get_db
-from models import User, ActivityLog
+from models import User
 from core.auth import decode_token
 
 
@@ -42,31 +42,12 @@ def require_roles(*roles: str):
     return role_checker
 
 
-async def log_activity(
-    db: AsyncSession,
-    user_id: int,
-    action: str,
-    entity_type: str,
-    entity_id: Optional[int] = None,
-    style_id: Optional[int] = None,
-    *,
-    org_id: Optional[int] = None,
-    old_values: Optional[dict] = None,
-    new_values: Optional[dict] = None,
-):
-    log = ActivityLog(
-        user_id=user_id,
-        action=action,
-        entity_type=entity_type,
-        entity_id=entity_id,
-        style_id=style_id,
-        org_id=org_id,
-        old_values=old_values,
-        new_values=new_values,
-        created_at=datetime.now(timezone.utc),
-    )
-    db.add(log)
-    await db.flush()
+async def log_activity(db: AsyncSession, user_id: int, action: str, entity_type: str,
+                       entity_id=None, style_id=None, *, org_id=None, old_values=None, new_values=None):
+    """Stub kept for backward compat — use _add_history in new code."""
+    from core.auth import _add_history
+    await _add_history(db, org_id=org_id or 1, user_id=user_id,
+                       action=f"{action} {entity_type}", module="general")
 
 
 async def create_notification(

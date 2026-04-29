@@ -1,157 +1,376 @@
-import { useState, useEffect, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import client from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Pencil, Check, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Pencil, Check, X, Plus, Trash2, Save, ExternalLink } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-import OverviewTab from "@/components/style-tabs/OverviewTab";
-import TechPackTab from "@/components/style-tabs/TechPackTab";
-import MaterialsTab from "@/components/style-tabs/MaterialsTab";
-import CostingTab from "@/components/style-tabs/CostingTab";
-import SamplesTab from "@/components/style-tabs/SamplesTab";
-import TimelineTab from "@/components/style-tabs/TimelineTab";
-import VendorsTab from "@/components/style-tabs/VendorsTab";
-import FilesTab from "@/components/style-tabs/FilesTab";
-import CommentsTab from "@/components/style-tabs/CommentsTab";
-import ActivityTab from "@/components/style-tabs/ActivityTab";
-
-const TABS = [
-  { id: "overview", label: "Overview" },
-  { id: "techpack", label: "Tech Pack" },
-  { id: "materials", label: "Materials" },
-  { id: "costing", label: "Costing" },
-  { id: "samples", label: "Samples" },
-  { id: "timeline", label: "Timeline" },
-  { id: "vendors", label: "Vendors" },
-  { id: "files", label: "Files" },
-  { id: "comments", label: "Comments" },
-  { id: "activity", label: "Activity" },
-];
-
-const STATUS_COLORS = {
-  draft: "bg-zinc-100 text-zinc-600",
-  active: "bg-emerald-50 text-emerald-700",
-  archived: "bg-red-50 text-red-600",
-};
+const TABS = ["Overview", "BOM", "Costing", "Orders", "History"];
+const STATUS_TAG = { draft: "bg-zinc-100 text-zinc-600", active: "bg-emerald-50 text-emerald-700", discontinued: "bg-red-50 text-red-600" };
+const BOM_TYPES = ["fabric", "trim", "label", "packaging"];
+const BOM_STATUS = { pending: "bg-amber-50 text-amber-700", approved: "bg-emerald-50 text-emerald-700", rejected: "bg-red-50 text-red-600" };
+const ORDER_STATUS_TAG = { new: "bg-zinc-100 text-zinc-600", confirmed: "bg-blue-50 text-blue-700", in_production: "bg-amber-50 text-amber-700", shipped: "bg-cyan-50 text-cyan-700", delivered: "bg-emerald-50 text-emerald-700" };
 
 export default function StyleDetail() {
-  const { id } = useParams();
+  const { styleNo } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [style, setStyle] = useState(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [bom, setBom] = useState([]);
+  const [costing, setCosting] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [tab, setTab] = useState("Overview");
   const [loading, setLoading] = useState(true);
-  const [editStatus, setEditStatus] = useState(false);
-  const [newStatus, setNewStatus] = useState("");
-
-  useEffect(() => {
-    client.get(`/styles/${id}`)
-      .then(r => { setStyle(r.data); setNewStatus(r.data.status); })
-      .catch(() => navigate("/dashboard"))
-      .finally(() => setLoading(false));
-  }, [id, navigate]);
-
-  // Memoize to avoid re-running filter+join on every render.
-  const styleMeta = useMemo(
-    () => [style.category, style.season].filter(Boolean).join(" · "),
-    [style?.category, style?.season]
-  );
+  const [editMode, setEditMode] = useState(false);
+  const [editForm, setEditForm] = useState({});
+  const [showBomModal, setShowBomModal] = useState(false);
+  const [editBom, setEditBom] = useState(null);
+  const [bomForm, setBomForm] = useState({ item_type: "fabric", item_name: "", supplier: "", cost: "", quantity: "", unit: "", status: "pending", notes: "" });
+  const [showOrderModal, setShowOrderModal] = useState(false);
+  const [orderForm, setOrderForm] = useState({ customer: style?.customer || "", order_date: "", planned_ship_date: "", ex_factory_date: "", destination: "", quantity: "", notes: "" });
+  const [saving, setSaving] = useState(false);
+  const [comment, setComment] = useState("");
 
   const canEdit = ["admin", "designer", "merchandiser"].includes(user?.role);
+  const canCosting = ["admin", "merchandiser"].includes(user?.role);
+  const canOrders = ["admin", "merchandiser"].includes(user?.role);
 
-  const handleStatusSave = async () => {
+  const load = useCallback(async () => {
     try {
-      const res = await client.put(`/styles/${id}`, { status: newStatus });
-      setStyle(res.data);
-      setEditStatus(false);
-    } catch (e) { console.error(e); }
+      const [s, b, c, o, h] = await Promise.all([
+        client.get(`/styles/${styleNo}`),
+        client.get(`/styles/${styleNo}/bom`),
+        client.get(`/styles/${styleNo}/costing`).catch(() => ({ data: null })),
+        client.get("/orders", { params: { style_no: styleNo } }),
+        client.get(`/styles/${styleNo}/history`, { params: { limit: 30 } }),
+      ]);
+      setStyle(s.data); setBom(b.data); setCosting(c.data); setOrders(o.data); setHistory(h.data);
+      setEditForm({ style_name: s.data.style_name, customer: s.data.customer || "", category: s.data.category || "", description: s.data.description || "", status: s.data.status });
+    } catch (e) { navigate("/styles"); }
+    setLoading(false);
+  }, [styleNo, navigate]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const totalBomCost = useMemo(() => bom.reduce((sum, b) => sum + (b.cost || 0) * (b.quantity || 1), 0), [bom]);
+
+  const saveStyle = async () => {
+    const res = await client.put(`/styles/${styleNo}`, editForm);
+    setStyle(res.data); setEditMode(false);
   };
 
-  if (loading) return (
-    <div className="flex items-center justify-center h-64 text-zinc-400 text-sm" data-testid="style-loading">
-      Loading style...
-    </div>
-  );
+  const saveBom = async (e) => {
+    e.preventDefault(); setSaving(true);
+    try {
+      const payload = { ...bomForm, cost: parseFloat(bomForm.cost) || null, quantity: parseFloat(bomForm.quantity) || null };
+      if (editBom) { await client.put(`/bom/${editBom.id}`, payload); }
+      else { await client.post(`/styles/${styleNo}/bom`, payload); }
+      setShowBomModal(false); load();
+    } catch (err) { console.error(err); }
+    setSaving(false);
+  };
 
+  const deleteBom = async (id) => { if (!window.confirm("Delete?")) return; await client.delete(`/bom/${id}`); load(); };
+
+  const saveCosting = async (data) => {
+    const payload = { fabric_cost: parseFloat(data.fabric_cost) || null, trim_cost: parseFloat(data.trim_cost) || null, labor_cost: parseFloat(data.labor_cost) || null, overhead_cost: parseFloat(data.overhead_cost) || null, currency: data.currency || "USD", notes: data.notes || null };
+    const res = await client.put(`/styles/${styleNo}/costing`, payload);
+    setCosting(res.data);
+  };
+
+  const createOrder = async (e) => {
+    e.preventDefault(); setSaving(true);
+    try {
+      await client.post("/orders", { ...orderForm, style_no: styleNo, quantity: parseInt(orderForm.quantity), order_date: orderForm.order_date || null, planned_ship_date: orderForm.planned_ship_date || null, ex_factory_date: orderForm.ex_factory_date || null });
+      setShowOrderModal(false); load();
+    } catch (err) { alert(err.userMessage || "Error"); }
+    setSaving(false);
+  };
+
+  const postComment = async (e) => {
+    e.preventDefault();
+    if (!comment.trim()) return;
+    await client.post(`/styles/${styleNo}/history`, { action: comment, module: "general" });
+    setComment(""); load();
+  };
+
+  if (loading) return <div className="flex items-center justify-center h-64 text-zinc-400 text-sm">Loading…</div>;
   if (!style) return null;
 
-  const tabContent = { overview: OverviewTab, techpack: TechPackTab, materials: MaterialsTab, costing: CostingTab, samples: SamplesTab, timeline: TimelineTab, vendors: VendorsTab, files: FilesTab, comments: CommentsTab, activity: ActivityTab };
-  const ActiveComponent = tabContent[activeTab];
+  // Stable computed value — safe here because loading+style guards are above
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const styleMeta = [style.category, style.season].filter(Boolean).join(" · ");
 
   return (
     <div className="h-full flex flex-col" data-testid="style-detail-page">
-      {/* Style Header */}
-      <div className="bg-white border-b border-zinc-200 px-6 py-4">
-        <button onClick={() => navigate("/dashboard")} className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-900 text-xs mb-3 transition-colors">
-          <ArrowLeft size={12} strokeWidth={1.5} />
-          Back to Library
+      {/* Header */}
+      <div className="bg-white border-b border-zinc-200 px-6 py-4 shrink-0">
+        <button onClick={() => navigate("/styles")} className="flex items-center gap-1.5 text-zinc-400 hover:text-zinc-900 text-xs mb-2 transition-colors">
+          <ArrowLeft size={12} />Back to Styles
         </button>
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <span className="font-mono text-xs text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-sm" data-testid="style-number">
-                {style.style_number}
-              </span>
-              {editStatus ? (
-                <div className="flex items-center gap-1.5">
-                  <Select value={newStatus} onValueChange={setNewStatus}>
-                    <SelectTrigger className="h-6 text-xs rounded-sm border-zinc-200 w-28">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="draft">Draft</SelectItem>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="archived">Archived</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <button onClick={handleStatusSave} className="text-emerald-600 hover:text-emerald-700"><Check size={14} /></button>
-                  <button onClick={() => setEditStatus(false)} className="text-zinc-400 hover:text-zinc-600"><X size={14} /></button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-1">
-                  <span className={`text-xs px-2 py-0.5 rounded-sm font-medium ${STATUS_COLORS[style.status] || "bg-zinc-100 text-zinc-600"}`} data-testid="style-status">
-                    {style.status}
-                  </span>
-                  {canEdit && (
-                    <button onClick={() => setEditStatus(true)} className="text-zinc-300 hover:text-zinc-600 ml-1">
-                      <Pencil size={11} strokeWidth={1.5} />
-                    </button>
-                  )}
-                </div>
-              )}
+              <span className="font-mono text-sm font-bold text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded-md" data-testid="style-no">{style.style_no}</span>
+              <span className={`text-xs px-2 py-0.5 rounded-md font-medium ${STATUS_TAG[style.status] || "bg-zinc-100 text-zinc-600"}`}>{style.status}</span>
+              {style.customer && <span className="text-sm text-zinc-500">· {style.customer}</span>}
             </div>
-            <h1 className="text-xl font-bold text-zinc-950 font-heading" data-testid="style-name">{style.name}</h1>
-              {styleMeta && <p className="text-zinc-500 text-xs mt-0.5">{styleMeta}</p>}
+            <h1 className="text-xl font-bold text-zinc-900 font-heading" data-testid="style-name">{style.style_name}</h1>
+            {styleMeta && <p className="text-zinc-400 text-xs mt-0.5">{styleMeta}</p>}
           </div>
+          {canEdit && (
+            editMode ? (
+              <div className="flex gap-2">
+                <button onClick={saveStyle} className="flex items-center gap-1 h-8 px-3 bg-zinc-900 text-white rounded-md text-xs" data-testid="save-style-btn"><Check size={12} />Save</button>
+                <button onClick={() => setEditMode(false)} className="h-8 px-3 border border-zinc-200 rounded-md text-xs"><X size={12} /></button>
+              </div>
+            ) : (
+              <button onClick={() => setEditMode(true)} className="flex items-center gap-1 h-8 px-3 border border-zinc-200 hover:bg-zinc-50 rounded-md text-xs transition-colors" data-testid="edit-style-btn"><Pencil size={12} />Edit</button>
+            )
+          )}
         </div>
       </div>
 
-      {/* Main content with vertical tab layout */}
       <div className="flex flex-1 min-h-0">
-        {/* Vertical Tab Sidebar */}
-        <aside className="w-44 shrink-0 bg-white border-r border-zinc-200 flex flex-col py-2" data-testid="style-tab-sidebar">
-          {TABS.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`text-left px-4 py-2.5 text-sm transition-all duration-150 ${
-                activeTab === tab.id
-                  ? "bg-zinc-950 text-white font-medium"
-                  : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"
-              }`}
-              data-testid={`tab-${tab.id}`}
-            >
-              {tab.label}
-            </button>
+        {/* Vertical tabs */}
+        <aside className="w-36 shrink-0 bg-white border-r border-zinc-200 py-2">
+          {TABS.map(t => (
+            <button key={t} onClick={() => setTab(t)}
+              className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${tab === t ? "bg-zinc-900 text-white font-medium" : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900"}`}
+              data-testid={`tab-${t.toLowerCase()}`}>{t}</button>
           ))}
         </aside>
 
-        {/* Tab Content */}
-        <div className="flex-1 overflow-auto bg-zinc-50 animate-fade-in" data-testid={`tab-content-${activeTab}`}>
-          <ActiveComponent styleId={id} style={style} canEdit={canEdit} onStyleUpdate={setStyle} />
+        <div className="flex-1 overflow-auto bg-zinc-50 p-5">
+          {/* OVERVIEW */}
+          {tab === "Overview" && (
+            <div className="max-w-2xl space-y-5">
+              <div className="bg-white border border-zinc-200 rounded-lg p-5">
+                <h3 className="font-semibold text-zinc-900 mb-4 font-heading">Style Details</h3>
+                {editMode ? (
+                  <div className="space-y-3">
+                    <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Style Name</Label><Input value={editForm.style_name} onChange={e => setEditForm(f => ({ ...f, style_name: e.target.value }))} className="rounded-md h-9 border-zinc-200 mt-1" /></div>
+                    <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Customer</Label><Input value={editForm.customer} onChange={e => setEditForm(f => ({ ...f, customer: e.target.value }))} className="rounded-md h-9 border-zinc-200 mt-1" /></div>
+                    <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Description</Label><Textarea value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} rows={3} className="rounded-md border-zinc-200 resize-none mt-1" /></div>
+                    <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Status</Label>
+                      <Select value={editForm.status} onValueChange={v => setEditForm(f => ({ ...f, status: v }))}>
+                        <SelectTrigger className="rounded-md h-9 border-zinc-200 mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent><SelectItem value="draft">Draft</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="discontinued">Discontinued</SelectItem></SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    {[["Style Number", style.style_no, true], ["Style Name", style.style_name], ["Customer", style.customer || "—"], ["Season", style.season || "—"], ["Category", style.category || "—"], ["Status", style.status]].map(([label, value, mono]) => (
+                      <div key={label}><p className="text-xs text-zinc-400 uppercase tracking-widest mb-0.5">{label}</p><p className={`text-zinc-900 ${mono ? "font-mono font-bold" : ""}`}>{value}</p></div>
+                    ))}
+                    {style.description && <div className="col-span-2"><p className="text-xs text-zinc-400 uppercase tracking-widest mb-0.5">Description</p><p className="text-zinc-600 text-sm">{style.description}</p></div>}
+                  </div>
+                )}
+              </div>
+              {/* BOM Summary */}
+              <div className="bg-white border border-zinc-200 rounded-lg p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold text-zinc-900 font-heading">BOM Summary</h3>
+                  <span className="text-xs text-zinc-400">{bom.length} items · Total: ${totalBomCost.toFixed(2)}</span>
+                </div>
+                <div className="space-y-1">
+                  {bom.slice(0, 5).map(b => (
+                    <div key={b.id} className="flex items-center justify-between text-sm py-1.5 border-b border-zinc-50 last:border-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs bg-zinc-100 text-zinc-500 px-1.5 py-0.5 rounded-sm font-mono uppercase">{b.item_type}</span>
+                        <span className="text-zinc-700">{b.item_name}</span>
+                      </div>
+                      <span className={`text-xs px-1.5 py-0.5 rounded-sm font-medium ${BOM_STATUS[b.status] || ""}`}>{b.status}</span>
+                    </div>
+                  ))}
+                  {bom.length === 0 && <p className="text-zinc-400 text-sm text-center py-4">No BOM items yet</p>}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* BOM TAB */}
+          {tab === "BOM" && (
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-zinc-900 font-heading">Bill of Materials</h3>
+                {canEdit && <button onClick={() => { setEditBom(null); setBomForm({ item_type: "fabric", item_name: "", supplier: "", cost: "", quantity: "", unit: "", status: "pending", notes: "" }); setShowBomModal(true); }} className="flex items-center gap-1.5 h-8 px-3 bg-zinc-900 text-white rounded-md text-xs" data-testid="add-bom-btn"><Plus size={12} />Add Item</button>}
+              </div>
+              <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+                <table className="w-full text-sm" data-testid="bom-table">
+                  <thead><tr className="border-b border-zinc-200 bg-zinc-50">{["Type", "Name", "Supplier", "Cost", "Qty", "Unit", "Status", ""].map(h => <th key={h} className="text-left px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-zinc-400">{h}</th>)}</tr></thead>
+                  <tbody>
+                    {bom.length === 0 ? <tr><td colSpan={8} className="text-center py-10 text-zinc-400 text-sm">No BOM items. Add fabric, trims, and labels.</td></tr>
+                    : bom.map((b, i) => (
+                      <tr key={b.id} className={`border-b border-zinc-100 hover:bg-zinc-50 ${i % 2 !== 0 ? "bg-zinc-50/30" : ""}`} data-testid={`bom-row-${b.id}`}>
+                        <td className="px-4 py-2.5"><span className="text-xs font-mono bg-zinc-100 text-zinc-600 px-1.5 py-0.5 rounded-sm uppercase">{b.item_type}</span></td>
+                        <td className="px-4 py-2.5 font-medium text-zinc-900">{b.item_name}</td>
+                        <td className="px-4 py-2.5 text-zinc-500">{b.supplier || "—"}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-zinc-700">{b.cost ? `$${b.cost}` : "—"}</td>
+                        <td className="px-4 py-2.5 text-right font-mono text-zinc-700">{b.quantity || "—"}</td>
+                        <td className="px-4 py-2.5 text-zinc-500">{b.unit || "—"}</td>
+                        <td className="px-4 py-2.5"><span className={`text-xs px-2 py-0.5 rounded-md font-medium ${BOM_STATUS[b.status] || ""}`}>{b.status}</span></td>
+                        <td className="px-4 py-2.5">
+                          {canEdit && <div className="flex gap-2"><button onClick={() => { setEditBom(b); setBomForm({ item_type: b.item_type, item_name: b.item_name, supplier: b.supplier || "", cost: b.cost || "", quantity: b.quantity || "", unit: b.unit || "", status: b.status, notes: b.notes || "" }); setShowBomModal(true); }} className="text-zinc-400 hover:text-zinc-900"><Pencil size={12} /></button><button onClick={() => deleteBom(b.id)} className="text-zinc-400 hover:text-red-500"><Trash2 size={12} /></button></div>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* COSTING TAB */}
+          {tab === "Costing" && costing && (
+            <CostingPanel costing={costing} canEdit={canCosting} onSave={saveCosting} />
+          )}
+
+          {/* ORDERS TAB */}
+          {tab === "Orders" && (
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-zinc-900 font-heading">Orders ({orders.length})</h3>
+                {canOrders && <button onClick={() => { setOrderForm({ customer: style.customer || "", order_date: "", planned_ship_date: "", ex_factory_date: "", destination: "", quantity: "", notes: "" }); setShowOrderModal(true); }} className="flex items-center gap-1.5 h-8 px-3 bg-zinc-900 text-white rounded-md text-xs" data-testid="add-order-btn"><Plus size={12} />New Order</button>}
+              </div>
+              <div className="space-y-2">
+                {orders.length === 0 ? <div className="bg-white border border-zinc-200 rounded-lg p-8 text-center text-zinc-400 text-sm">No orders yet</div>
+                : orders.map(o => (
+                  <div key={o.id} className="bg-white border border-zinc-200 rounded-lg p-4 hover:border-zinc-400 transition-colors">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm font-bold text-zinc-900">{o.order_id}</span>
+                        <span className={`text-xs px-2 py-0.5 rounded-md font-medium ${ORDER_STATUS_TAG[o.status] || "bg-zinc-100 text-zinc-600"}`}>{o.status}</span>
+                      </div>
+                      <Link to={`/orders/${o.id}`} className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700" data-testid={`view-order-${o.id}`}><ExternalLink size={11} />View WIP</Link>
+                    </div>
+                    <div className="grid grid-cols-4 gap-3 text-xs text-zinc-500">
+                      <span><span className="text-zinc-400 uppercase tracking-widest text-xs block mb-0.5">Customer</span>{o.customer}</span>
+                      <span><span className="text-zinc-400 uppercase tracking-widest text-xs block mb-0.5">Qty</span>{o.quantity.toLocaleString()}</span>
+                      <span><span className="text-zinc-400 uppercase tracking-widest text-xs block mb-0.5">Plan Ship</span>{o.planned_ship_date || "—"}</span>
+                      <span><span className="text-zinc-400 uppercase tracking-widest text-xs block mb-0.5">Ex-Factory</span>{o.ex_factory_date || "—"}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* HISTORY TAB */}
+          {tab === "History" && (
+            <div className="max-w-2xl">
+              <h3 className="font-semibold text-zinc-900 mb-4 font-heading">Activity & Comments</h3>
+              <form onSubmit={postComment} className="flex gap-2 mb-5">
+                <Input value={comment} onChange={e => setComment(e.target.value)} placeholder="Add a comment…" className="flex-1 rounded-md border-zinc-200 h-9 text-sm" data-testid="comment-input" />
+                <button type="submit" className="h-9 px-4 bg-zinc-900 text-white rounded-md text-xs font-medium" data-testid="post-comment-btn">Post</button>
+              </form>
+              <div className="space-y-2">
+                {history.map(h => (
+                  <div key={h.id} className="bg-white border border-zinc-200 rounded-lg px-4 py-3" data-testid={`history-${h.id}`}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-xs font-semibold text-zinc-700">{h.user?.name || "System"}</span>
+                      <span className="text-xs bg-zinc-100 text-zinc-500 px-1.5 py-0.5 rounded-sm font-mono uppercase">{h.module}</span>
+                      <span className="ml-auto text-xs text-zinc-400 font-mono">{new Date(h.created_at).toLocaleString()}</span>
+                    </div>
+                    <p className="text-sm text-zinc-700">{h.action}</p>
+                  </div>
+                ))}
+                {history.length === 0 && <div className="text-center py-8 text-zinc-400 text-sm">No activity yet</div>}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* BOM Modal */}
+      <Dialog open={showBomModal} onOpenChange={setShowBomModal}>
+        <DialogContent className="max-w-md rounded-lg" data-testid="bom-modal">
+          <DialogHeader><DialogTitle className="font-heading">{editBom ? "Edit BOM Item" : "Add BOM Item"}</DialogTitle></DialogHeader>
+          <form onSubmit={saveBom} className="space-y-3 mt-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Type</Label>
+                <Select value={bomForm.item_type} onValueChange={v => setBomForm(f => ({ ...f, item_type: v }))}>
+                  <SelectTrigger className="rounded-md h-8 text-sm border-zinc-200 mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>{BOM_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Name *</Label><Input value={bomForm.item_name} onChange={e => setBomForm(f => ({ ...f, item_name: e.target.value }))} required className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Supplier</Label><Input value={bomForm.supplier} onChange={e => setBomForm(f => ({ ...f, supplier: e.target.value }))} className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Status</Label>
+                <Select value={bomForm.status} onValueChange={v => setBomForm(f => ({ ...f, status: v }))}>
+                  <SelectTrigger className="rounded-md h-8 text-sm border-zinc-200 mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="pending">Pending</SelectItem><SelectItem value="approved">Approved</SelectItem><SelectItem value="rejected">Rejected</SelectItem></SelectContent>
+                </Select>
+              </div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Cost ($)</Label><Input value={bomForm.cost} onChange={e => setBomForm(f => ({ ...f, cost: e.target.value }))} type="number" step="0.0001" className="rounded-md h-8 text-sm border-zinc-200 mt-1 text-right font-mono" /></div>
+              <div className="grid grid-cols-2 gap-1">
+                <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Qty</Label><Input value={bomForm.quantity} onChange={e => setBomForm(f => ({ ...f, quantity: e.target.value }))} type="number" className="rounded-md h-8 text-sm border-zinc-200 mt-1 text-right font-mono" /></div>
+                <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Unit</Label><Input value={bomForm.unit} onChange={e => setBomForm(f => ({ ...f, unit: e.target.value }))} placeholder="m, pcs" className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
+              </div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button type="submit" disabled={saving} className="h-8 px-4 bg-zinc-900 text-white rounded-md text-sm" data-testid="save-bom-btn">{saving ? "Saving…" : editBom ? "Save" : "Add"}</button>
+              <button type="button" onClick={() => setShowBomModal(false)} className="h-8 px-3 border border-zinc-200 rounded-md text-sm">Cancel</button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Order Modal */}
+      <Dialog open={showOrderModal} onOpenChange={setShowOrderModal}>
+        <DialogContent className="max-w-md rounded-lg" data-testid="order-modal">
+          <DialogHeader><DialogTitle className="font-heading">New Order for {style.style_no}</DialogTitle></DialogHeader>
+          <form onSubmit={createOrder} className="space-y-3 mt-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2"><Label className="text-xs text-zinc-400 uppercase tracking-widest">Customer *</Label><Input value={orderForm.customer} onChange={e => setOrderForm(f => ({ ...f, customer: e.target.value }))} required className="rounded-md h-8 text-sm border-zinc-200 mt-1" data-testid="order-customer-input" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Quantity *</Label><Input value={orderForm.quantity} onChange={e => setOrderForm(f => ({ ...f, quantity: e.target.value }))} required type="number" className="rounded-md h-8 text-sm border-zinc-200 mt-1 text-right font-mono" data-testid="order-qty-input" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Destination</Label><Input value={orderForm.destination} onChange={e => setOrderForm(f => ({ ...f, destination: e.target.value }))} placeholder="e.g. USA, EU" className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Order Date</Label><Input value={orderForm.order_date} onChange={e => setOrderForm(f => ({ ...f, order_date: e.target.value }))} type="date" className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Plan Ship Date</Label><Input value={orderForm.planned_ship_date} onChange={e => setOrderForm(f => ({ ...f, planned_ship_date: e.target.value }))} type="date" className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Ex-Factory</Label><Input value={orderForm.ex_factory_date} onChange={e => setOrderForm(f => ({ ...f, ex_factory_date: e.target.value }))} type="date" className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button type="submit" disabled={saving} className="h-8 px-4 bg-zinc-900 text-white rounded-md text-sm" data-testid="save-order-btn">{saving ? "Creating…" : "Create Order"}</button>
+              <button type="button" onClick={() => setShowOrderModal(false)} className="h-8 px-3 border border-zinc-200 rounded-md text-sm">Cancel</button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function CostingPanel({ costing, canEdit, onSave }) {
+  const [form, setForm] = useState({ fabric_cost: costing?.fabric_cost || "", trim_cost: costing?.trim_cost || "", labor_cost: costing?.labor_cost || "", overhead_cost: costing?.overhead_cost || "", currency: costing?.currency || "USD", notes: costing?.notes || "" });
+  const [saving, setSaving] = useState(false);
+  const total = ["fabric_cost", "trim_cost", "labor_cost", "overhead_cost"].reduce((s, k) => s + (parseFloat(form[k]) || 0), 0);
+  const handleSave = async () => { setSaving(true); await onSave(form); setSaving(false); };
+  return (
+    <div className="max-w-lg space-y-5">
+      <div className="bg-white border border-zinc-200 rounded-lg p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-semibold text-zinc-900 font-heading">Costing Breakdown</h3>
+          {canEdit && <button onClick={handleSave} disabled={saving} className="flex items-center gap-1 h-8 px-3 bg-zinc-900 text-white rounded-md text-xs" data-testid="save-costing-btn"><Save size={12} />{saving ? "Saving…" : "Save"}</button>}
+        </div>
+        {[["Fabric Cost", "fabric_cost"], ["Trim Cost", "trim_cost"], ["Labor Cost", "labor_cost"], ["Overhead Cost", "overhead_cost"]].map(([label, key]) => (
+          <div key={key} className="flex items-center justify-between py-2.5 border-b border-zinc-100 last:border-0">
+            <span className="text-sm text-zinc-700">{label}</span>
+            {canEdit ? (
+              <Input value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} type="number" step="0.01" className="w-32 h-7 text-right text-sm font-mono border-zinc-200 rounded-md" />
+            ) : (
+              <span className="font-mono text-sm text-zinc-900">{form[key] ? `${form.currency} ${parseFloat(form[key]).toFixed(2)}` : "—"}</span>
+            )}
+          </div>
+        ))}
+        <div className="flex items-center justify-between pt-3 mt-1">
+          <span className="font-semibold text-zinc-900">Total Cost</span>
+          <span className="font-mono text-lg font-bold text-zinc-900" data-testid="total-cost">{form.currency} {total.toFixed(2)}</span>
         </div>
       </div>
     </div>

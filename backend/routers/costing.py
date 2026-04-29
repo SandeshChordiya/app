@@ -1,93 +1,47 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from typing import List
 
 from database import get_db
-from models import Costing, VendorQuote, User
-from schemas import CostingUpdate, CostingOut, VendorQuoteCreate, VendorQuoteUpdate, VendorQuoteOut
-from core.deps import get_current_user, require_roles, log_activity
+from models import Costing, User
+from schemas import CostingUpdate, CostingOut
+from core.deps import get_current_user, require_roles
+from core.auth import _add_history
 
 router = APIRouter(tags=["costing"])
 
+COSTING_EDITORS = ("admin", "merchandiser")
 
-@router.get("/styles/{style_id}/costing", response_model=CostingOut)
-async def get_costing(style_id: int, db: AsyncSession = Depends(get_db), _: User = Depends(get_current_user)):
-    result = await db.execute(select(Costing).where(Costing.style_id == style_id))
+
+def _compute_total(*values) -> float:
+    return sum(float(v) for v in values if v is not None)
+
+
+@router.get("/styles/{style_no}/costing", response_model=CostingOut)
+async def get_costing(style_no: str, db: AsyncSession = Depends(get_db), _: User = Depends(get_current_user)):
+    result = await db.execute(select(Costing).where(Costing.style_no == style_no))
     costing = result.scalar_one_or_none()
     if not costing:
-        costing = Costing(style_id=style_id)
-        db.add(costing)
-        await db.flush()
-        await db.refresh(costing)
+        raise HTTPException(404, "Costing not found")
     return costing
 
 
-@router.put("/styles/{style_id}/costing", response_model=CostingOut)
+@router.put("/styles/{style_no}/costing", response_model=CostingOut)
 async def update_costing(
-    style_id: int, data: CostingUpdate,
+    style_no: str, data: CostingUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "designer", "merchandiser"))
+    current_user: User = Depends(require_roles(*COSTING_EDITORS)),
 ):
-    result = await db.execute(select(Costing).where(Costing.style_id == style_id))
+    result = await db.execute(select(Costing).where(Costing.style_no == style_no))
     costing = result.scalar_one_or_none()
     if not costing:
-        costing = Costing(style_id=style_id)
+        costing = Costing(style_no=style_no, org_id=current_user.org_id)
         db.add(costing)
     for k, v in data.model_dump(exclude_none=True).items():
         setattr(costing, k, v)
+    costing.total_cost = _compute_total(costing.fabric_cost, costing.trim_cost, costing.labor_cost, costing.overhead_cost)
     await db.flush()
     await db.refresh(costing)
-    await log_activity(db, current_user.id, "UPDATE", "costing", costing.id, style_id)
+    await _add_history(db, style_no=style_no, org_id=current_user.org_id, user_id=current_user.id,
+                       action=f"Costing updated — Total: {costing.total_cost:.2f} {costing.currency}", module="costing")
     return costing
-
-
-@router.get("/styles/{style_id}/quotes", response_model=List[VendorQuoteOut])
-async def get_quotes(style_id: int, db: AsyncSession = Depends(get_db), _: User = Depends(get_current_user)):
-    result = await db.execute(select(VendorQuote).where(VendorQuote.style_id == style_id).order_by(VendorQuote.created_at.desc()))
-    return result.scalars().all()
-
-
-@router.post("/styles/{style_id}/quotes", response_model=VendorQuoteOut)
-async def create_quote(
-    style_id: int, data: VendorQuoteCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "designer", "merchandiser"))
-):
-    quote = VendorQuote(style_id=style_id, **data.model_dump())
-    db.add(quote)
-    await db.flush()
-    await db.refresh(quote)
-    await log_activity(db, current_user.id, "CREATE", "vendor_quote", quote.id, style_id)
-    return quote
-
-
-@router.put("/styles/{style_id}/quotes/{quote_id}", response_model=VendorQuoteOut)
-async def update_quote(
-    style_id: int, quote_id: int, data: VendorQuoteUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "designer", "merchandiser"))
-):
-    result = await db.execute(select(VendorQuote).where(VendorQuote.id == quote_id, VendorQuote.style_id == style_id))
-    quote = result.scalar_one_or_none()
-    if not quote:
-        raise HTTPException(404, "Quote not found")
-    for k, v in data.model_dump(exclude_none=True).items():
-        setattr(quote, k, v)
-    await db.flush()
-    await db.refresh(quote)
-    return quote
-
-
-@router.delete("/styles/{style_id}/quotes/{quote_id}")
-async def delete_quote(
-    style_id: int, quote_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "designer", "merchandiser"))
-):
-    result = await db.execute(select(VendorQuote).where(VendorQuote.id == quote_id, VendorQuote.style_id == style_id))
-    quote = result.scalar_one_or_none()
-    if not quote:
-        raise HTTPException(404, "Quote not found")
-    await db.delete(quote)
-    return {"message": "Deleted"}

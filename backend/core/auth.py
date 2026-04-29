@@ -64,3 +64,25 @@ def set_auth_cookies(response, access_token: str, refresh_token: str):
 def clear_auth_cookies(response):
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("refresh_token", path="/")
+
+
+
+async def _add_history(
+    db,
+    *,
+    style_no: Optional[str] = None,
+    org_id: int,
+    user_id: int,
+    action: str,
+    module: str = "general",
+    order_id: Optional[int] = None,
+    meta: Optional[dict] = None,
+):
+    """Helper to insert an ActivityHistory record without importing the model at top level."""
+    from models import ActivityHistory
+    log = ActivityHistory(
+        style_no=style_no, org_id=org_id, user_id=user_id,
+        action=action, module=module, order_id=order_id, meta=meta,
+    )
+    db.add(log)
+    await db.flush()

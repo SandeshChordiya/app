@@ -1,217 +1,126 @@
-# Line Apparel ERP + PLM — Product Requirements Document
-**Version:** 2.0 | **Last Updated:** April 2026
-
----
+# Line Apparel ERP + PLM v3.0 — PRD
 
 ## System Overview
-Full-stack ERP + PLM + WMS system for the apparel manufacturing industry. Architecture: modular monolith, multi-tenant SaaS (org_id isolation), built on FastAPI + React + PostgreSQL.
+Production-focused, style-centric Apparel ERP + PLM system. **Style Number (style_no)** is the single source of truth — every entity links back to it.
 
-**Tech Stack:** FastAPI (Python), React (JavaScript, TypeScript-ready), PostgreSQL, JWT httpOnly cookie auth
-
----
-
-## Architecture
-
-### Backend Structure
-```
-/app/backend/
-├── server.py          # FastAPI app entry, migration runner, org+admin seeding
-├── database.py        # SQLAlchemy async engine (PostgreSQL)
-├── models.py          # All 30 ORM models
-├── schemas.py         # All Pydantic schemas
-├── core/
-│   ├── auth.py        # JWT (org_id in token), bcrypt, cookies
-│   └── deps.py        # get_current_user, require_roles, log_activity, create_notification
-└── routers/
-    ├── auth.py           # Auth + User Management
-    ├── styles.py         # Style CRUD + colorways/sizes/images
-    ├── materials.py      # Materials
-    ├── techpack.py       # Tech Pack + BOM
-    ├── costing.py        # Costing + Vendor Quotes
-    ├── samples.py        # Sample tracking
-    ├── timeline.py       # Milestones
-    ├── vendors.py        # Vendor registry
-    ├── files.py          # File upload/download
-    ├── comments.py       # Threaded comments (with selectinload fix)
-    ├── activity.py       # Audit log (with selectinload fix)
-    ├── organizations.py  # Multi-tenant org management
-    ├── fabrics.py        # ERP: Fabric library catalog
-    ├── fabric_orders.py  # ERP: Procurement + Goods Receipt
-    ├── warehouse.py      # ERP: Inventory + Allocations
-    ├── production.py     # ERP: Production orders + workflow
-    ├── customer_orders.py # ERP: Customer order management
-    ├── shipments.py      # ERP: Shipment + logistics
-    ├── dashboard.py      # ERP: KPI data + chart data
-    ├── search.py         # ERP: Global search + traceability
-    └── notifications.py  # ERP: In-app notifications
-```
-
-### Frontend Structure
-```
-/app/frontend/src/
-├── App.js             # All routes (PLM + ERP)
-├── api/client.js      # Axios with credentials
-├── contexts/AuthContext.jsx
-├── components/layout/AppLayout.jsx  # Grouped nav sidebar + search
-├── pages/
-│   ├── Login.jsx
-│   ├── ERPDashboard.jsx  # KPI + Recharts (default landing)
-│   ├── Dashboard.jsx     # Style Library
-│   ├── StyleCreate.jsx
-│   ├── StyleDetail.jsx   # 10-tab vertical layout
-│   ├── Admin.jsx
-│   ├── Fabrics.jsx       # Fabric catalog CRUD
-│   ├── FabricOrders.jsx  # PO management + Goods Receipt
-│   ├── Warehouse.jsx     # Stock / Receipts / Allocations tabs
-│   ├── Production.jsx    # Production order workflow
-│   ├── CustomerOrders.jsx
-│   ├── Shipments.jsx     # Shipment cards + status
-│   └── Traceability.jsx  # Visual lifecycle timeline
-```
+**Tech Stack:** FastAPI + React + SQLite (aiosqlite) | JWT auth | Multi-tenant (org_id)  
+**Version:** 3.0 | **Last Updated:** April 2026
 
 ---
 
-## Database Schema (PostgreSQL)
-
-### Multi-tenancy
-- **organizations** — id, name, slug, plan (trial/pro/enterprise), settings JSONB
-
-### All existing PLM tables (with org_id added):
-users, styles, style_images, colorways, sizes, materials, tech_packs, bom_items, costings, vendor_quotes, samples, milestones, vendors, style_vendors, files, comments, activity_logs, login_attempts
-
-### New ERP/WMS tables:
-- **fabrics** — fabric catalog (code, name, type, composition, GSM, width)
-- **fabric_orders** — procurement POs (ordered_qty, received_qty, status)
-- **fabric_receipts** — goods-in records (batch, location, quality)
-- **fabric_inventory** — running totals (total_received, allocated, used, available)
-- **fabric_allocations** — fabric→style assignment with yield ratio
-- **production_orders** — garment production (planned/cut/sewing/finished/rejected + workflow)
-- **customer_orders** — order management (ordered/shipped, ETD/ETA)
-- **shipments** — logistics (container, B/L, port-to-port, status workflow)
-- **shipment_items** — multi-style per shipment
-- **workflow_events** — state transition log (all entities)
-- **notifications** — in-app alerts (shortage, delays, delivery)
+## Auto-Generated Style Numbers
+Format: `LA-{SEASON}-{3-digit sequence}`  
+Examples: `LA-SS26-001`, `LA-AW26-042`, `LA-Resort2026-003`  
+Counter stored per season per org in `style_counters` table — atomic generation.
 
 ---
 
-## Core Workflow (End-to-End Traceability)
-```
-Fabric Order → Fabric Receipt → Warehouse Stock → Fabric Allocation
-→ Production Order (planned→cutting→sewing→finishing→qc→completed)
-→ Customer Order → Shipment → Delivered
-```
-Every stage is traceable via `/api/search/trace/{entity_type}/{entity_id}`
+## Core Data Model
+
+### style_masters (primary entity)
+style_no (PK, auto-gen) | style_name | season | customer | category | description | image_url | status | org_id | created_by
+
+### bom_items
+FK: style_no | item_type (fabric/trim/label/packaging) | item_name | supplier | cost | quantity | unit | status (pending/approved/rejected)
+
+### costings
+FK: style_no | fabric_cost | trim_cost | labor_cost | overhead_cost | total_cost | currency
+
+### orders
+order_id (auto: ORD-2026-001) | FK: style_no | customer | order_date | planned_ship_date | ex_factory_date | destination | quantity | status
+
+### production_tracking (WIP)
+FK: order_id | stage_name | stage_order | status | planned_date | submission_date | approval_date | remarks
+
+### stage_templates (configurable)
+template_name | stages (JSON: [{name, order, is_required, expected_days}]) | is_default
+
+### activity_history
+FK: style_no | FK: order_id | user_id | action | module (design/bom/costing/production/orders) | meta (JSON)
 
 ---
 
-## User Roles & Permissions
-| Role | Modules |
-|------|---------|
-| Admin | All modules + user management |
-| Designer | PLM (styles, tech pack, samples) + view supply chain |
-| Merchandiser | PLM + full supply chain + production + customer orders |
-| Vendor | View-only assigned styles + comments |
+## Default Production Stages (Garment Workflow)
+1. Trim Submission (7d)
+2. Label Submission (7d)
+3. 1st Fit (14d)
+4. 2nd Fit (7d)
+5. PP Sample (14d)
+6. Inline Inspection (7d)
+7. Final Inspection (7d)
+8. TOP Approval (5d)
+
+## Default Stage Template (Fabric Workflow)
+1. Fabric Order → 2. Swatch Approval → 3. Lab Dip → 4. Bulk Production → 5. Fabric Inspection → 6. Fabric Delivery
 
 ---
 
-## Implemented Features (v2.0)
-
-### Multi-tenancy
-- [x] organizations table with org seeding
-- [x] org_id on all tables (migration runs at startup)
-- [x] All API calls filtered by current_user.org_id
-- [x] org_id in JWT payload
-
-### ERP Dashboard
-- [x] KPI cards: Fabric Orders, Shortage Alert, Active Production, Cutting Loss%, In Transit, Delivered
-- [x] Recharts: Fabric bar chart, Production bar chart, Order status donut
-- [x] Progress bars: completion rate, receipt rate, fulfillment rate
-- [x] Active shipments tracker
-- [x] Real-time shortage alert banner
-- [x] Quick action links
-
-### Supply Chain (Fabric Tracker)
-- [x] Fabric Library (catalog with GSM, width, composition, supplier)
-- [x] Fabric Orders (PO with quantity, unit price, expected delivery)
-- [x] Goods Receipt (receive partial/full, warehouse location, quality check)
-- [x] Inventory auto-update on receipt
-- [x] Shortage detection (received < ordered)
-- [x] Min stock level alerts → push notification
-
-### Warehouse/Inventory
-- [x] Real-time stock view (total/allocated/used/available)
-- [x] 3-tab view: Stock, Receipts, Allocations
-- [x] Fabric allocation to styles with over-allocation prevention
-- [x] Yield ratio tracking (meters per garment)
-- [x] Low stock warning banners
-
-### Production Orders
-- [x] Full workflow: planned→cutting→sewing→finishing→qc→completed→cancelled
-- [x] Cutting loss calculation ((cut-finished)/cut × 100)
-- [x] Fabric required vs consumed
-- [x] Workflow event log per transition
-- [x] High cutting loss notification (>10%)
-
-### Customer Orders
-- [x] Full order lifecycle (new→confirmed→in_production→ready→shipped→delivered)
-- [x] Ordered vs shipped progress bar
-- [x] ETD/ETA tracking
-- [x] Linked to styles and production orders
-
-### Shipments & Logistics
-- [x] Shipment cards with container, B/L, port-to-port, carrier
-- [x] Status workflow (draft→booked→in_transit→arrived→delivered)
-- [x] Multi-style items per shipment
-- [x] Auto-update customer order shipped_qty on delivery
-- [x] Departure/arrival notifications
-
-### Traceability
-- [x] Visual timeline for fabrics (order→receipt→inventory→allocation)
-- [x] Visual timeline for production orders (planned→workflow stages→customer orders)
-- [x] Visual timeline for customer orders (placed→production→shipped→delivered)
-- [x] Color-coded nodes (completed=black, active=blue, pending=grey, error=red)
-
-### Notifications
-- [x] In-app notification panel (bell icon with count)
-- [x] Auto-created for: low stock, high cutting loss, shipment departed/delivered
-- [x] Mark as read / mark all read
-- [x] Org-scoped notifications
-
-### PLM (from v1, preserved)
-- [x] JWT auth with brute force protection
-- [x] Style management with 10 vertical tabs
-- [x] Materials, Tech Pack, BOM, Costing, Samples, Timeline, Vendors, Files, Comments, Activity
+## RBAC (Role-Based Access)
+| Role | Permissions |
+|------|-------------|
+| admin | Full access + user management + stage config |
+| designer | Style + BOM read/write |
+| pattern_maker | Production stage updates (fit/pattern stages) |
+| merchandiser | Costing + Orders + Stage tracking |
+| production | Production stage status updates |
+| vendor | View-only (future) |
 
 ---
 
-## Prioritized Backlog
+## API Endpoints
+- `POST /api/styles` → auto-generates style_no
+- `GET /api/styles/{style_no}` + `/bom`, `/costing`, `/history`
+- `POST /api/orders` → auto-generates order_id + initializes all stages from template
+- `GET /api/orders/{id}/tracking` → all WIP stages
+- `PUT /api/tracking/{id}` → update stage status + logs to history
+- `GET /api/reports/wip/garment` → grouped by customer, On Track/At Risk/Delayed
+- `GET /api/reports/wip/garment/export` → Excel download (openpyxl, color-coded)
+- `GET/POST/PUT /api/stage-templates` → admin configures workflows
 
-### P0 (Production Critical)
-- [ ] PostgreSQL persistence on restart (pg_ctl autostart)
-- [ ] AWS S3 file storage
-- [ ] Email notifications (SendGrid/SES) for shortage alerts
-- [ ] Password reset flow
+---
 
-### P1 (High Business Value)
-- [ ] Excel export for all data tables (openpyxl installed, API ready)
-- [ ] PDF tech pack export
-- [ ] Full-text search (PostgreSQL tsvector indexes)
-- [ ] Vendor portal (separate login with restricted access)
-- [ ] Bulk Excel import (styles, fabric orders, customer orders)
-- [ ] Multi-tenant onboarding (new org registration flow)
+## WIP Status Calculation
+- **On Track**: no overdue stages, days_to_ship ≥ 14
+- **At Risk**: 1 delayed stage OR days_to_ship < 14
+- **Delayed**: ship date passed OR 2+ delayed stages
 
-### P2 (Future Roadmap)
-- [ ] ERP (full): purchase orders, invoicing, payment tracking
-- [ ] EDI integration (850 PO, 856 ASN, 810 Invoice)
-- [ ] Elasticsearch for advanced search
-- [ ] Real-time WebSocket notifications
-- [ ] Barcode/QR scanning for warehouse
-- [ ] Mobile-responsive UI improvements
-- [ ] Analytics & reporting module
+---
+
+## Implemented Pages
+- `/styles` — Style Library with search/filter (style_no, name, customer, season, category)
+- `/styles/new` — Style Create with auto-number preview
+- `/styles/:styleNo` — Style Detail: Overview | BOM | Costing | Orders | History tabs
+- `/orders/:orderId` — Order Detail with visual stage pipeline + table update
+- `/wip` — WIP Dashboard (customer-grouped, color-coded status)
+- `/reports` — WIP Reports + Excel Export button
+- `/settings/stages` — Admin: Stage Template configurator
+- `/admin` — User Management
 
 ---
 
 ## Test Credentials
 - Admin: admin@threadcore.com / admin123
 - Organization: Line Apparel (org_id: 1)
-- App URL: https://garment-command.preview.emergentagent.com
+- URL: https://garment-command.preview.emergentagent.com
+
+---
+
+## Prioritized Backlog
+
+### P0 (Deployment)
+- [ ] Database persistence on restart (PostgreSQL or external SQLite mount)
+- [ ] Deployment readiness (Emergent requires MongoDB — evaluate migration path)
+
+### P1 (Business Value)
+- [ ] Pattern Maker portal (dedicated fit stage view)
+- [ ] Fabric WIP report (separate from Garment WIP)
+- [ ] Email notifications for delayed stages / pending approvals
+- [ ] Style image upload (currently URL-based)
+- [ ] Bulk import (Excel → styles, orders)
+- [ ] EDI structure: ASN, Order Confirmation, Invoice schemas
+
+### P2 (Future)
+- [ ] Customer portal (view-only order tracker)
+- [ ] Mobile-optimized factory view for stage updates
+- [ ] Advanced analytics (on-time delivery %, cutting loss trends)
+- [ ] QR code per order for quick stage updates
