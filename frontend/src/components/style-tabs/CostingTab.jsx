@@ -1,3 +1,8 @@
+/**
+ * @deprecated This component is no longer used in v3.
+ * StyleDetail.jsx (pages/StyleDetail.jsx) now contains all tab logic inline.
+ * These files are kept for reference only and will be removed in a future cleanup.
+ */
 import { useState, useEffect } from "react";
 import client from "@/api/client";
 import { Input } from "@/components/ui/input";

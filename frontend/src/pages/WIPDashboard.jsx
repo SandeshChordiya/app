@@ -70,6 +70,15 @@ export default function WIPDashboard() {
       </div>
 
       {loading ? <div className="text-center py-12 text-zinc-400 text-sm">Loading WIP data…</div>
+      : loadError ? (
+        <div className="bg-red-50 border border-red-200 rounded-lg flex items-center justify-between px-5 py-4" data-testid="wip-load-error">
+          <div className="flex items-center gap-2 text-red-700 text-sm">
+            <AlertTriangle size={14} strokeWidth={1.5} />
+            Failed to load WIP data. Check your connection.
+          </div>
+          <button onClick={load} className="text-xs text-red-700 underline hover:no-underline">Retry</button>
+        </div>
+      )
       : groups.length === 0 ? <div className="bg-white border border-zinc-200 rounded-lg flex items-center justify-center h-40 text-zinc-400 text-sm">No active orders</div>
       : groups.map(group => (
         <div key={group.customer} className="mb-6" data-testid={`customer-group-${group.customer}`}>

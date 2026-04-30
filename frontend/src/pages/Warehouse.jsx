@@ -19,6 +19,8 @@ export default function Warehouse() {
   const [allocForm, setAllocForm] = useState({ fabric_id: "", style_id: "", allocated_qty: "", yield_ratio: "", notes: "" });
   const [saving, setSaving] = useState(false);
 
+  // `client` is a stable module singleton; `setX` setters from useState are stable references.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(() => {
     client.get("/warehouse/inventory").then(r => setInventory(r.data)).catch(() => {});
     client.get("/warehouse/receipts").then(r => setReceipts(r.data)).catch(() => {});

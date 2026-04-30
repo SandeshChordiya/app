@@ -22,15 +22,21 @@ function daysLeftClass(days) {
 export default function Reports() {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const [customerFilter, setCustomerFilter] = useState("");
   const [exporting, setExporting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const r = await client.get("/reports/wip/garment", { params: customerFilter ? { customer: customerFilter } : {} });
       setGroups(r.data);
-    } catch { /* network error — report stays empty */ }
+    } catch (err) {
+      console.error("WIP report load failed:", err);
+      setLoadError(true);
+    }
     setLoading(false);
   }, [customerFilter]);
 
@@ -38,6 +44,7 @@ export default function Reports() {
 
   const exportExcel = async () => {
     setExporting(true);
+    setExportError(false);
     try {
       const params = new URLSearchParams();
       if (customerFilter) params.set("customer", customerFilter);
@@ -45,7 +52,10 @@ export default function Reports() {
       const a = document.createElement("a");
       a.href = url; a.download = "garment_wip.xlsx"; document.body.appendChild(a);
       a.click(); document.body.removeChild(a);
-    } catch { /* download failed */ }
+    } catch (err) {
+      console.error("Excel export failed:", err);
+      setExportError(true);
+    }
     setExporting(false);
   };
 
@@ -80,7 +90,20 @@ export default function Reports() {
         </div>
       )}
 
+      {exportError && (
+        <div className="mb-4 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 flex items-center gap-2" data-testid="export-error">
+          <AlertTriangle size={14} strokeWidth={1.5} />
+          Export failed. Please try again or contact support.
+        </div>
+      )}
+
       {loading ? <div className="text-center py-10 text-zinc-400 text-sm">Loading report…</div>
+      : loadError ? (
+        <div className="bg-red-50 border border-red-200 rounded-lg flex items-center justify-between px-5 py-4" data-testid="report-load-error">
+          <div className="flex items-center gap-2 text-red-700 text-sm"><AlertTriangle size={14} strokeWidth={1.5} />Failed to load report data.</div>
+          <button onClick={load} className="text-xs text-red-700 underline hover:no-underline">Retry</button>
+        </div>
+      )
       : groups.length === 0 ? <div className="bg-white border border-zinc-200 rounded-lg flex items-center justify-center h-40 text-zinc-400 text-sm">No active orders to report</div>
       : (
         <div className="bg-white border border-zinc-200 rounded-lg overflow-auto">

@@ -12,6 +12,8 @@ export default function StageConfig() {
   const [showModal, setShowModal] = useState(false);
   const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   const load = useCallback(async () => {
     const r = await client.get("/stage-templates");
@@ -51,10 +53,17 @@ export default function StageConfig() {
   const saveTemplate = async () => {
     if (!selected) return;
     setSaving(true);
+    setSaveError(false);
+    setSaveSuccess(false);
     try {
       await client.put(`/stage-templates/${selected.id}`, { stages });
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
       load();
-    } catch { /* save failed */ }
+    } catch (err) {
+      console.error("Save template failed:", err);
+      setSaveError(true);
+    }
     setSaving(false);
   };
 
@@ -106,7 +115,11 @@ export default function StageConfig() {
           <div className="flex-1">
             <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200">
-                <h3 className="font-semibold text-zinc-900 font-heading">{selected.template_name} — {stages.length} stages</h3>
+                <div>
+                  <h3 className="font-semibold text-zinc-900 font-heading">{selected.template_name} — {stages.length} stages</h3>
+                  {saveSuccess && <p className="text-xs text-emerald-600 mt-0.5" data-testid="save-success">Saved successfully</p>}
+                  {saveError && <p className="text-xs text-red-600 mt-0.5" data-testid="save-error">Save failed — please try again</p>}
+                </div>
                 <div className="flex gap-2">
                   <button onClick={addStage} className="flex items-center gap-1 h-7 px-3 border border-zinc-200 hover:bg-zinc-50 rounded-md text-xs" data-testid="add-stage-btn"><Plus size={11} />Add Stage</button>
                   <button onClick={saveTemplate} disabled={saving} className="flex items-center gap-1 h-7 px-3 bg-zinc-900 text-white rounded-md text-xs" data-testid="save-template-btn"><Save size={11} />{saving ? "Saving…" : "Save"}</button>

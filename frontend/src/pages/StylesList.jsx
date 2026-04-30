@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import client from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Plus, Search, Package } from "lucide-react";
+import { Plus, Search, Package, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -15,6 +15,7 @@ export default function StylesList() {
   const navigate = useNavigate();
   const [styles, setStyles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [q, setQ] = useState("");
   const [season, setSeason] = useState("All");
   const [category, setCategory] = useState("All");
@@ -22,6 +23,7 @@ export default function StylesList() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const params = {};
       if (q) params.q = q;
@@ -30,7 +32,10 @@ export default function StylesList() {
       if (status !== "all") params.status = status;
       const r = await client.get("/styles", { params });
       setStyles(r.data);
-    } catch { /* network error — table stays empty */ }
+    } catch (err) {
+      console.error("StylesList load failed:", err);
+      setLoadError(true);
+    }
     setLoading(false);
   }, [q, season, category, status]);
 
@@ -82,6 +87,15 @@ export default function StylesList() {
           </thead>
           <tbody>
             {loading ? <tr><td colSpan={7} className="text-center py-12 text-zinc-400 text-sm">Loading…</td></tr>
+            : loadError ? (
+              <tr><td colSpan={7} className="text-center py-10">
+                <div className="inline-flex items-center gap-2 text-red-600 text-sm bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+                  <AlertTriangle size={14} strokeWidth={1.5} />
+                  Failed to load styles.
+                  <button onClick={load} className="underline hover:no-underline ml-1">Retry</button>
+                </div>
+              </td></tr>
+            )
             : styles.length === 0 ? (
               <tr><td colSpan={7} className="text-center py-14">
                 <Package size={28} className="mx-auto mb-2 text-zinc-200" strokeWidth={1} />
