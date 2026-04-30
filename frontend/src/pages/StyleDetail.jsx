@@ -318,8 +318,8 @@ export default function StyleDetail() {
                   <SelectContent>{BOM_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Name *</Label><Input value={bomForm.item_name} onChange={e => setBomForm(f => ({ ...f, item_name: e.target.value }))} required className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
-              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Supplier</Label><Input value={bomForm.supplier} onChange={e => setBomForm(f => ({ ...f, supplier: e.target.value }))} className="rounded-md h-8 text-sm border-zinc-200 mt-1" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Name *</Label><Input value={bomForm.item_name} onChange={e => setBomForm(f => ({ ...f, item_name: e.target.value }))} required className="rounded-md h-8 text-sm border-zinc-200 mt-1" data-testid="bom-item-name" /></div>
+              <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Supplier</Label><Input value={bomForm.supplier} onChange={e => setBomForm(f => ({ ...f, supplier: e.target.value }))} className="rounded-md h-8 text-sm border-zinc-200 mt-1" data-testid="bom-supplier" /></div>
               <div><Label className="text-xs text-zinc-400 uppercase tracking-widest">Status</Label>
                 <Select value={bomForm.status} onValueChange={v => setBomForm(f => ({ ...f, status: v }))}>
                   <SelectTrigger className="rounded-md h-8 text-sm border-zinc-200 mt-1"><SelectValue /></SelectTrigger>
