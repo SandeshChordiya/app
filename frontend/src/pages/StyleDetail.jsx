@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import client from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Pencil, Check, X, Plus, Trash2, Save, ExternalLink } from "lucide-react";
+import { ArrowLeft, Pencil, Check, X, Plus, Trash2, Save, ExternalLink, AlertTriangle, RefreshCw } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +26,7 @@ export default function StyleDetail() {
   const [history, setHistory] = useState([]);
   const [tab, setTab] = useState("Overview");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [showBomModal, setShowBomModal] = useState(false);
@@ -41,6 +42,7 @@ export default function StyleDetail() {
   const canOrders = ["admin", "merchandiser"].includes(user?.role);
 
   const load = useCallback(async () => {
+    setLoadError(false);
     try {
       const [s, b, c, o, h] = await Promise.all([
         client.get(`/styles/${styleNo}`),
@@ -51,8 +53,9 @@ export default function StyleDetail() {
       ]);
       setStyle(s.data); setBom(b.data); setCosting(c.data); setOrders(o.data); setHistory(h.data);
       setEditForm({ style_name: s.data.style_name, customer: s.data.customer || "", category: s.data.category || "", description: s.data.description || "", status: s.data.status });
-    } catch (e) { navigate("/styles"); }
-  }, [styleNo, navigate]);
+    } catch { setLoadError(true); }
+    setLoading(false);
+  }, [styleNo]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -101,7 +104,21 @@ export default function StyleDetail() {
   };
 
   if (loading) return <div className="flex items-center justify-center h-64 text-zinc-400 text-sm">Loading…</div>;
-  if (!style) return null;
+
+  if (loadError) return (
+    <div className="flex flex-col items-center justify-center h-64 gap-4" data-testid="style-load-error">
+      <AlertTriangle size={28} className="text-amber-400" strokeWidth={1.5} />
+      <p className="text-zinc-600 text-sm font-medium">Failed to load style details.</p>
+      <div className="flex gap-3">
+        <button onClick={load} className="flex items-center gap-1.5 h-8 px-4 bg-zinc-900 text-white rounded-md text-xs" data-testid="retry-btn">
+          <RefreshCw size={12} />Retry
+        </button>
+        <button onClick={() => navigate("/styles")} className="h-8 px-4 border border-zinc-200 rounded-md text-xs text-zinc-600 hover:bg-zinc-50">
+          Back to Styles
+        </button>
+      </div>
+    </div>
+  );
 
   // Stable computed value — safe here because loading+style guards are above
   // eslint-disable-next-line react-hooks/rules-of-hooks

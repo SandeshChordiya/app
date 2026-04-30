@@ -17,12 +17,55 @@ function formatApiError(detail) {
   return String(detail);
 }
 
+// Track whether a token refresh is already in progress to prevent concurrent refresh loops.
+let isRefreshing = false;
+let refreshQueue = [];
+
+function processRefreshQueue(error, token = null) {
+  refreshQueue.forEach(({ resolve, reject }) => {
+    if (error) reject(error);
+    else resolve(token);
+  });
+  refreshQueue = [];
+}
+
 client.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && window.location.pathname !== "/login") {
-      window.location.href = "/login";
+  async (error) => {
+    const original = error.config;
+
+    // Only attempt refresh on 401 errors that haven't already been retried
+    if (
+      error.response?.status === 401 &&
+      !original._retry &&
+      window.location.pathname !== "/login"
+    ) {
+      // If a refresh is already running, queue this request
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          refreshQueue.push({ resolve, reject });
+        }).then(() => client(original));
+      }
+
+      original._retry = true;
+      isRefreshing = true;
+
+      try {
+        // Try to get a new access token using the refresh token cookie
+        await axios.post(`${API_URL}/api/auth/refresh`, {}, { withCredentials: true });
+        processRefreshQueue(null);
+        isRefreshing = false;
+        // Retry the original request with the new token
+        return client(original);
+      } catch (refreshError) {
+        // Refresh also failed — session is fully expired, send to login
+        processRefreshQueue(refreshError);
+        isRefreshing = false;
+        window.location.href = "/login";
+        return Promise.reject(refreshError);
+      }
     }
+
     const msg = formatApiError(error.response?.data?.detail);
     error.userMessage = msg;
     return Promise.reject(error);
