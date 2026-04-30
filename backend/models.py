@@ -198,6 +198,7 @@ class ActivityHistory(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     style: Mapped[Optional["StyleMaster"]] = relationship("StyleMaster", back_populates="history")
+    user: Mapped[Optional["User"]] = relationship("User", foreign_keys=[user_id])
 
 
 # ─── Notifications ────────────────────────────────────────────────────────────
