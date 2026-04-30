@@ -15,6 +15,8 @@ const BOM_TYPES = ["fabric", "trim", "label", "packaging"];
 const BOM_STATUS = { pending: "bg-amber-50 text-amber-700", approved: "bg-emerald-50 text-emerald-700", rejected: "bg-red-50 text-red-600" };
 const ORDER_STATUS_TAG = { new: "bg-zinc-100 text-zinc-600", confirmed: "bg-blue-50 text-blue-700", in_production: "bg-amber-50 text-amber-700", shipped: "bg-cyan-50 text-cyan-700", delivered: "bg-emerald-50 text-emerald-700" };
 
+const HISTORY_LIMIT = 30; // max history entries loaded per style — avoids magic number inline
+
 export default function StyleDetail() {
   const { styleNo } = useParams();
   const navigate = useNavigate();
