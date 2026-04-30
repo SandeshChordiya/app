@@ -29,14 +29,19 @@ function daysLeftClass(days) {
 export default function WIPDashboard() {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [customerFilter, setCustomerFilter] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const r = await client.get("/reports/wip/garment", { params: customerFilter ? { customer: customerFilter } : {} });
       setGroups(r.data);
-    } catch { /* network error — show empty state */ }
+    } catch (err) {
+      console.error("WIP Dashboard load failed:", err);
+      setLoadError(true);
+    }
     setLoading(false);
   }, [customerFilter]);
 
