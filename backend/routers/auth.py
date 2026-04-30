@@ -151,6 +151,7 @@ async def create_user(
         name=data.name,
         password_hash=hash_password(data.password),
         role=data.role,
+        org_id=current_user.org_id,  # inherit the admin's organisation
     )
     db.add(user)
     await db.flush()
