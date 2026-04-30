@@ -41,6 +41,9 @@ export default function StyleDetail() {
   const canCosting = ["admin", "merchandiser"].includes(user?.role);
   const canOrders = ["admin", "merchandiser"].includes(user?.role);
 
+  // `client`, `setX` setters, and local vars inside Promise.all are all stable references.
+  // `styleNo` is the only value that, when changed, must trigger a reload.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(async () => {
     setLoadError(false);
     try {
@@ -49,7 +52,7 @@ export default function StyleDetail() {
         client.get(`/styles/${styleNo}/bom`),
         client.get(`/styles/${styleNo}/costing`).catch(() => ({ data: null })),
         client.get("/orders", { params: { style_no: styleNo } }),
-        client.get(`/styles/${styleNo}/history`, { params: { limit: 30 } }),
+        client.get(`/styles/${styleNo}/history`, { params: { limit: HISTORY_LIMIT } }),
       ]);
       setStyle(s.data); setBom(b.data); setCosting(c.data); setOrders(o.data); setHistory(h.data);
       setEditForm({ style_name: s.data.style_name, customer: s.data.customer || "", category: s.data.category || "", description: s.data.description || "", status: s.data.status });
@@ -59,6 +62,8 @@ export default function StyleDetail() {
 
   useEffect(() => { load(); }, [load]);
 
+  // `bom` is the only external value used; `sum` and `b` are .reduce() callback params, not closure deps.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const totalBomCost = useMemo(() => bom.reduce((sum, b) => sum + (b.cost || 0) * (b.quantity || 1), 0), [bom]);
 
   const saveStyle = async () => {
@@ -73,8 +78,9 @@ export default function StyleDetail() {
       if (editBom) { await client.put(`/bom/${editBom.id}`, payload); }
       else { await client.post(`/styles/${styleNo}/bom`, payload); }
       setShowBomModal(false); load();
-    } catch {
-      // Save failed — form stays open for retry
+    } catch (err) {
+      // Save failed — log for debugging, form stays open so user can retry
+      console.error("BOM save failed:", err);
     }
     setSaving(false);
   };

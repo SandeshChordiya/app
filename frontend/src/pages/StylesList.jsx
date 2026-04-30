@@ -32,8 +32,7 @@ export default function StylesList() {
       if (status !== "all") params.status = status;
       const r = await client.get("/styles", { params });
       setStyles(r.data);
-    } catch (err) {
-      console.error("StylesList load failed:", err);
+    } catch {
       setLoadError(true);
     }
     setLoading(false);

@@ -5,6 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+/** Default expected days for a new stage — avoids magic number in JSX. */
+const DEFAULT_STAGE_DAYS = 7;
+const STAGE_ICON_SIZE = 11;
+
 export default function StageConfig() {
   const [templates, setTemplates] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -42,7 +46,7 @@ export default function StageConfig() {
   };
 
   const addStage = () => {
-    setStages(s => [...s, { name: "New Stage", order: s.length + 1, is_required: true, expected_days: 7 }]);
+    setStages(s => [...s, { name: "New Stage", order: s.length + 1, is_required: true, expected_days: DEFAULT_STAGE_DAYS }]);
   };
 
   const removeStage = (idx) => {
@@ -60,8 +64,7 @@ export default function StageConfig() {
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
       load();
-    } catch (err) {
-      console.error("Save template failed:", err);
+    } catch {
       setSaveError(true);
     }
     setSaving(false);

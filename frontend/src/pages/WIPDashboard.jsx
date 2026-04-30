@@ -38,8 +38,7 @@ export default function WIPDashboard() {
     try {
       const r = await client.get("/reports/wip/garment", { params: customerFilter ? { customer: customerFilter } : {} });
       setGroups(r.data);
-    } catch (err) {
-      console.error("WIP Dashboard load failed:", err);
+    } catch {
       setLoadError(true);
     }
     setLoading(false);

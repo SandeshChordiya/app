@@ -9,6 +9,27 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Package, AlertTriangle } from "lucide-react";
 
+/** Returns Tailwind color class for the available-quantity cell. */
+function availableQtyClass(available, isLow) {
+  if (available < 0) return "text-red-600";
+  if (isLow) return "text-amber-600";
+  return "text-emerald-600";
+}
+
+/** Returns Tailwind badge classes for a fabric receipt quality status. */
+function qualityStatusClass(status) {
+  if (status === "passed") return "bg-emerald-50 text-emerald-700";
+  if (status === "failed") return "bg-red-50 text-red-600";
+  return "bg-zinc-100 text-zinc-600";
+}
+
+/** Returns Tailwind badge classes for a fabric allocation status. */
+function allocationStatusClass(status) {
+  if (status === "completed") return "bg-emerald-50 text-emerald-700";
+  if (status === "in_use") return "bg-blue-50 text-blue-700";
+  return "bg-zinc-100 text-zinc-600";
+}
+
 export default function Warehouse() {
   const [inventory, setInventory] = useState([]);
   const [receipts, setReceipts] = useState([]);
@@ -94,7 +115,7 @@ export default function Warehouse() {
                       <td className="px-4 py-3 text-right font-mono text-zinc-700">{parseFloat(inv.total_received).toFixed(2)}</td>
                       <td className="px-4 py-3 text-right font-mono text-amber-700">{parseFloat(inv.allocated_qty).toFixed(2)}</td>
                       <td className="px-4 py-3 text-right font-mono text-zinc-500">{parseFloat(inv.used_qty).toFixed(2)}</td>
-                      <td className={`px-4 py-3 text-right font-mono font-semibold ${available < 0 ? "text-red-600" : isLow ? "text-amber-600" : "text-emerald-600"}`}>{available.toFixed(2)}</td>
+                      <td className={`px-4 py-3 text-right font-mono font-semibold ${availableQtyClass(available, isLow)}`}>{available.toFixed(2)}</td>
                       <td className="px-4 py-3 text-zinc-500">{inv.warehouse_location || "—"}</td>
                       <td className="px-4 py-3">{isLow ? <span className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-sm font-medium">LOW STOCK</span> : <span className="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-sm font-medium">OK</span>}</td>
                     </tr>
@@ -119,7 +140,7 @@ export default function Warehouse() {
                     <td className="px-4 py-3 text-zinc-500 text-xs">{r.received_date || "—"}</td>
                     <td className="px-4 py-3 text-zinc-600">{r.warehouse_location || "—"}</td>
                     <td className="px-4 py-3 font-mono text-xs text-zinc-500">{r.batch_number || "—"}</td>
-                    <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-sm font-medium ${r.quality_status === "passed" ? "bg-emerald-50 text-emerald-700" : r.quality_status === "failed" ? "bg-red-50 text-red-600" : "bg-zinc-100 text-zinc-600"}`}>{r.quality_status}</span></td>
+                    <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-sm font-medium ${qualityStatusClass(r.quality_status)}`}>{r.quality_status}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -143,7 +164,7 @@ export default function Warehouse() {
                       <td className="px-4 py-3 text-right font-mono text-zinc-600">{parseFloat(a.used_qty).toFixed(2)}</td>
                       <td className="px-4 py-3 text-right font-mono font-medium text-zinc-900">{remaining.toFixed(2)}</td>
                       <td className="px-4 py-3 text-right font-mono text-zinc-500">{a.yield_ratio ? `${a.yield_ratio}m/pc` : "—"}</td>
-                      <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-sm font-medium ${a.status === "completed" ? "bg-emerald-50 text-emerald-700" : a.status === "in_use" ? "bg-blue-50 text-blue-700" : "bg-zinc-100 text-zinc-600"}`}>{a.status}</span></td>
+                      <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-sm font-medium ${allocationStatusClass(a.status)}`}>{a.status}</span></td>
                       <td className="px-4 py-3 text-right">
                         <Select value={a.status} onValueChange={v => client.put(`/warehouse/allocations/${a.id}`, { status: v }).then(load)}>
                           <SelectTrigger className="h-6 text-xs rounded-sm border-zinc-200 w-24"><SelectValue /></SelectTrigger>
