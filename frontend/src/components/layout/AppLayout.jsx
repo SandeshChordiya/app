@@ -2,14 +2,17 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import client from "@/api/client";
+import AIAssistant from "@/components/AIAssistant";
 import {
   Package, Factory, BarChart2, FileText, Settings, Users,
-  Bell, Search, ChevronLeft, ChevronRight, LogOut, GitMerge
+  Bell, Search, ChevronLeft, ChevronRight, LogOut, Layers, ShoppingBag
 } from "lucide-react";
 
 const NAV = [
   { label: "Styles", icon: Package, path: "/styles", roles: ["admin","designer","pattern_maker","merchandiser","production","vendor"] },
   { label: "WIP Dashboard", icon: Factory, path: "/wip", roles: ["admin","merchandiser","production"] },
+  { label: "Inventory", icon: Layers, path: "/inventory", roles: ["admin","merchandiser","production"] },
+  { label: "Sales Orders", icon: ShoppingBag, path: "/sales-orders", roles: ["admin","merchandiser"] },
   { label: "Reports", icon: FileText, path: "/reports", roles: ["admin","merchandiser","production"] },
   { label: "Stage Config", icon: Settings, path: "/settings/stages", roles: ["admin"] },
   { label: "Admin", icon: Users, path: "/admin", roles: ["admin"] },
@@ -150,6 +153,8 @@ export default function AppLayout({ children }) {
         </header>
         <main className="flex-1 overflow-auto">{children}</main>
       </div>
+      {/* AI Assistant floating button — available on every page */}
+      <AIAssistant />
     </div>
   );
 }

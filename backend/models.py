@@ -82,6 +82,10 @@ class StyleMaster(Base):
     costing: Mapped[Optional["Costing"]] = relationship("Costing", back_populates="style", uselist=False, cascade="all, delete-orphan")
     orders: Mapped[List["Order"]] = relationship("Order", back_populates="style", cascade="all, delete-orphan")
     history: Mapped[List["ActivityHistory"]] = relationship("ActivityHistory", back_populates="style", cascade="all, delete-orphan")
+    sales_orders: Mapped[List["SalesOrder"]] = relationship("SalesOrder", back_populates="style", cascade="all, delete-orphan")
+    raw_materials: Mapped[List["InventoryRawMaterial"]] = relationship("InventoryRawMaterial", back_populates="style", cascade="all, delete-orphan")
+    wip_inventory: Mapped[List["InventoryWIP"]] = relationship("InventoryWIP", back_populates="style", cascade="all, delete-orphan")
+    finished_goods: Mapped[List["InventoryFinishedGoods"]] = relationship("InventoryFinishedGoods", back_populates="style", cascade="all, delete-orphan")
 
 
 # ─── BOM / Trims ──────────────────────────────────────────────────────────────
@@ -180,6 +184,126 @@ class ProductionTracking(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     order: Mapped["Order"] = relationship("Order", back_populates="tracking")
+
+
+
+# ─── NEW: Inventory Models ────────────────────────────────────────────────────
+
+class InventoryRawMaterial(Base):
+    __tablename__ = "inventory_raw_materials"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"))
+    style_no: Mapped[str] = mapped_column(String(30), ForeignKey("style_masters.style_no"))
+    item_name: Mapped[str] = mapped_column(String(255))
+    item_type: Mapped[str] = mapped_column(String(50), default="fabric")
+    color: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    size: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    warehouse_location: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    on_hand_qty: Mapped[float] = mapped_column(Numeric(12, 3), default=0)
+    unit: Mapped[str] = mapped_column(String(30), default="meters")
+    min_qty: Mapped[Optional[float]] = mapped_column(Numeric(12, 3), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    style: Mapped["StyleMaster"] = relationship("StyleMaster", back_populates="raw_materials")
+
+
+class InventoryWIP(Base):
+    __tablename__ = "inventory_wip"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"))
+    style_no: Mapped[str] = mapped_column(String(30), ForeignKey("style_masters.style_no"))
+    order_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("orders.id"), nullable=True)
+    stage: Mapped[str] = mapped_column(String(100))
+    color: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    size: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    quantity: Mapped[int] = mapped_column(Integer, default=0)
+    warehouse_location: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    style: Mapped["StyleMaster"] = relationship("StyleMaster", back_populates="wip_inventory")
+
+
+class InventoryFinishedGoods(Base):
+    __tablename__ = "inventory_finished_goods"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"))
+    style_no: Mapped[str] = mapped_column(String(30), ForeignKey("style_masters.style_no"))
+    order_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("orders.id"), nullable=True)
+    color: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    size: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    quantity: Mapped[int] = mapped_column(Integer, default=0)
+    shipped_qty: Mapped[int] = mapped_column(Integer, default=0)
+    warehouse_location: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    style: Mapped["StyleMaster"] = relationship("StyleMaster", back_populates="finished_goods")
+
+
+class StockMovement(Base):
+    __tablename__ = "stock_movements"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"))
+    style_no: Mapped[str] = mapped_column(String(30), ForeignKey("style_masters.style_no"))
+    inventory_type: Mapped[str] = mapped_column(String(50))  # raw_material|wip|finished_goods
+    movement_type: Mapped[str] = mapped_column(String(50))   # grn_in|consumption|production|adjustment|shipment|return
+    quantity: Mapped[float] = mapped_column(Numeric(12, 3))
+    color: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    size: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    reference_no: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# ─── NEW: Sales Order ─────────────────────────────────────────────────────────
+
+class SalesOrder(Base):
+    __tablename__ = "sales_orders"
+    __table_args__ = (UniqueConstraint("org_id", "so_number"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"))
+    so_number: Mapped[str] = mapped_column(String(50), index=True)  # SO-2026-001
+    style_no: Mapped[str] = mapped_column(String(30), ForeignKey("style_masters.style_no"))
+    customer: Mapped[str] = mapped_column(String(255))
+    customer_contact: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+    unit_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2), nullable=True)
+    currency: Mapped[str] = mapped_column(String(10), default="USD")
+    order_date: Mapped[Optional[datetime]] = mapped_column(Date, nullable=True)
+    delivery_date: Mapped[Optional[datetime]] = mapped_column(Date, nullable=True)
+    destination: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    status: Mapped[str] = mapped_column(String(50), default="draft")
+    linked_order_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("orders.id"), nullable=True)
+    invoice_data: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    style: Mapped["StyleMaster"] = relationship("StyleMaster", back_populates="sales_orders")
+
+
+# ─── NEW: AI Chat ─────────────────────────────────────────────────────────────
+
+class ChatSession(Base):
+    __tablename__ = "chat_sessions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"))
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"))
+    session_id: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    messages: Mapped[List["ChatMessage"]] = relationship("ChatMessage", back_populates="session", cascade="all, delete-orphan", order_by="ChatMessage.created_at")
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(100), ForeignKey("chat_sessions.session_id"))
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"))
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"))
+    role: Mapped[str] = mapped_column(String(20))  # user | assistant
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    session: Mapped["ChatSession"] = relationship("ChatSession", back_populates="messages")
 
 
 # ─── Activity History (unified audit log) ────────────────────────────────────

@@ -28,6 +28,7 @@ app.add_middleware(
 
 from routers import auth as auth_router
 from routers import styles, bom, costing, orders, production, stage_config, history, wip, notifications
+from routers import inventory, sales_orders, ai_assistant
 
 api = "/api"
 app.include_router(auth_router.router, prefix=api)
@@ -40,6 +41,9 @@ app.include_router(stage_config.router, prefix=api)
 app.include_router(history.router, prefix=api)
 app.include_router(wip.router, prefix=api)
 app.include_router(notifications.router, prefix=api)
+app.include_router(inventory.router, prefix=api)
+app.include_router(sales_orders.router, prefix=api)
+app.include_router(ai_assistant.router, prefix=api)
 
 
 @app.get("/api/health")

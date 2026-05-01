@@ -10,6 +10,8 @@ import WIPDashboard from "@/pages/WIPDashboard";
 import Reports from "@/pages/Reports";
 import StageConfig from "@/pages/StageConfig";
 import Admin from "@/pages/Admin";
+import Inventory from "@/pages/Inventory";
+import SalesOrders from "@/pages/SalesOrders";
 import AppLayout from "@/components/layout/AppLayout";
 
 const EDITOR_ROLES = ["admin", "designer", "merchandiser"];
@@ -41,6 +43,8 @@ export default function App() {
           <Route path="/orders/:orderId" element={<Guard><AppLayout><OrderDetail /></AppLayout></Guard>} />
           <Route path="/wip" element={<Guard><AppLayout><WIPDashboard /></AppLayout></Guard>} />
           <Route path="/reports" element={<Guard><AppLayout><Reports /></AppLayout></Guard>} />
+          <Route path="/inventory" element={<Guard><AppLayout><Inventory /></AppLayout></Guard>} />
+          <Route path="/sales-orders" element={<Guard><AppLayout><SalesOrders /></AppLayout></Guard>} />
           <Route path="/settings/stages" element={<Guard roles={["admin"]}><AppLayout><StageConfig /></AppLayout></Guard>} />
           <Route path="/admin" element={<Guard roles={["admin"]}><AppLayout><Admin /></AppLayout></Guard>} />
         </Routes>
