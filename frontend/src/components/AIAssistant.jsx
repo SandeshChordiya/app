@@ -113,7 +113,7 @@ export default function AIAssistant() {
       {/* Floating trigger button */}
       <button
         onClick={handleOpen}
-        className={`fixed bottom-5 right-5 w-12 h-12 bg-zinc-900 hover:bg-zinc-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-200 z-40 ${open ? "scale-0 opacity-0" : "scale-100 opacity-100"}`}
+        className={`fixed bottom-5 right-5 w-12 h-12 bg-zinc-900 hover:bg-zinc-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-200 z-[60] ${open ? "scale-0 opacity-0" : "scale-100 opacity-100"}`}
         data-testid="ai-chat-btn"
         title="AI Assistant"
       >
@@ -121,7 +121,7 @@ export default function AIAssistant() {
       </button>
 
       {/* Chat panel */}
-      <div className={`fixed bottom-5 right-5 w-96 bg-white border border-zinc-200 rounded-2xl shadow-2xl flex flex-col z-50 transition-all duration-300 origin-bottom-right ${open ? "scale-100 opacity-100" : "scale-0 opacity-0 pointer-events-none"}`}
+      <div className={`fixed bottom-5 right-5 w-96 bg-white border border-zinc-200 rounded-2xl shadow-2xl flex flex-col z-[60] transition-all duration-300 origin-bottom-right ${open ? "scale-100 opacity-100" : "scale-0 opacity-0 pointer-events-none"}`}
         style={{ height: "520px" }}
         data-testid="ai-chat-panel">
 

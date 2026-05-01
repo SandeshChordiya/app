@@ -79,12 +79,13 @@ async def create_sales_order(
 ):
     org_id = current_user.org_id
     so_number = await _next_so_number(db, org_id)
-    # Parse date strings to Python date objects
-    if "delivery_date" in data and isinstance(data["delivery_date"], str):
-        try:
-            data["delivery_date"] = datetime.strptime(data["delivery_date"], "%Y-%m-%d").date()
-        except ValueError:
-            data["delivery_date"] = None
+    # Parse date strings to Python date objects (SQLite requires this)
+    for date_field in ("order_date", "delivery_date"):
+        if date_field in data and isinstance(data[date_field], str):
+            try:
+                data[date_field] = datetime.strptime(data[date_field], "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                data[date_field] = None
     so = SalesOrder(org_id=org_id, so_number=so_number, created_by=current_user.id, **data)
     db.add(so)
     await db.flush()
@@ -124,12 +125,13 @@ async def update_sales_order(
     if not so:
         raise HTTPException(404, "Not found")
     old_status = so.status
-    # Parse date strings
-    if "delivery_date" in data and isinstance(data["delivery_date"], str):
-        try:
-            data["delivery_date"] = datetime.strptime(data["delivery_date"], "%Y-%m-%d").date()
-        except ValueError:
-            data["delivery_date"] = None
+    # Parse date strings for all date fields
+    for date_field in ("order_date", "delivery_date"):
+        if date_field in data and isinstance(data[date_field], str):
+            try:
+                data[date_field] = datetime.strptime(data[date_field], "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                data[date_field] = None
     for k, v in data.items():
         if hasattr(so, k) and k not in ("id", "org_id", "so_number"):
             setattr(so, k, v)
