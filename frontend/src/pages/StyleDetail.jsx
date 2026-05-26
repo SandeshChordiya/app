@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import client from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Pencil, Check, X, Plus, Trash2, Save, ExternalLink, AlertTriangle, RefreshCw } from "lucide-react";
+import { ArrowLeft, Pencil, Check, X, Plus, Trash2, Save, ExternalLink, AlertTriangle, RefreshCw, FileDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -168,6 +168,16 @@ export default function StyleDetail() {
     setComment(""); load();
   };
 
+  const downloadTechPack = async () => {
+    try {
+      const res = await client.get(`/styles/${styleNo}/techpack/pdf`, { responseType: "blob" });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url; a.download = `techpack_${styleNo}.pdf`; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { alert(e.userMessage || "Failed to generate tech pack PDF"); }
+  };
+
   if (loading) return <div className="flex items-center justify-center h-64 text-zinc-400 text-sm">Loading…</div>;
 
   if (loadError) return (
@@ -208,8 +218,14 @@ export default function StyleDetail() {
                 <button onClick={() => setEditMode(false)} className="h-8 px-3 border border-zinc-200 rounded-md text-xs"><X size={12} /></button>
               </div>
             ) : (
-              <button onClick={() => setEditMode(true)} className="flex items-center gap-1 h-8 px-3 border border-zinc-200 hover:bg-zinc-50 rounded-md text-xs transition-colors" data-testid="edit-style-btn"><Pencil size={12} />Edit</button>
+              <div className="flex gap-2">
+                <button onClick={downloadTechPack} className="flex items-center gap-1 h-8 px-3 border border-zinc-200 hover:bg-zinc-50 rounded-md text-xs transition-colors" data-testid="techpack-btn"><FileDown size={12} />Tech Pack PDF</button>
+                <button onClick={() => setEditMode(true)} className="flex items-center gap-1 h-8 px-3 border border-zinc-200 hover:bg-zinc-50 rounded-md text-xs transition-colors" data-testid="edit-style-btn"><Pencil size={12} />Edit</button>
+              </div>
             )
+          )}
+          {!canEdit && (
+            <button onClick={downloadTechPack} className="flex items-center gap-1 h-8 px-3 border border-zinc-200 hover:bg-zinc-50 rounded-md text-xs transition-colors" data-testid="techpack-btn"><FileDown size={12} />Tech Pack PDF</button>
           )}
         </div>
       </div>

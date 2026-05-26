@@ -5,7 +5,7 @@ import client from "@/api/client";
 import AIAssistant from "@/components/AIAssistant";
 import {
   Package, Factory, BarChart2, FileText, Settings, Users,
-  Bell, Search, ChevronLeft, ChevronRight, LogOut, Layers, ShoppingBag
+  Bell, Search, ChevronLeft, ChevronRight, LogOut, Layers, ShoppingBag, Upload
 } from "lucide-react";
 
 const NAV = [
@@ -13,6 +13,7 @@ const NAV = [
   { label: "WIP Dashboard", icon: Factory, path: "/wip", roles: ["admin","merchandiser","production"] },
   { label: "Inventory", icon: Layers, path: "/inventory", roles: ["admin","merchandiser","production"] },
   { label: "Sales Orders", icon: ShoppingBag, path: "/sales-orders", roles: ["admin","merchandiser"] },
+  { label: "Imports", icon: Upload, path: "/imports", roles: ["admin","designer","merchandiser"] },
   { label: "Reports", icon: FileText, path: "/reports", roles: ["admin","merchandiser","production"] },
   { label: "Stage Config", icon: Settings, path: "/settings/stages", roles: ["admin"] },
   { label: "Admin", icon: Users, path: "/admin", roles: ["admin"] },
