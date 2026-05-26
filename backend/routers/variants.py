@@ -152,6 +152,17 @@ async def update_color(
     color = res.scalar_one_or_none()
     if not color:
         raise HTTPException(404, "Color not found")
+    # Reject rename collisions — POST blocks dup creates, PUT must do the same
+    if data.color_code and data.color_code != color.color_code:
+        clash = (await db.execute(
+            select(StyleColor).where(
+                StyleColor.style_no == color.style_no,
+                StyleColor.color_code == data.color_code,
+                StyleColor.id != color.id,
+            )
+        )).scalar_one_or_none()
+        if clash:
+            raise HTTPException(400, f"Color code '{data.color_code}' already exists for this style")
     for k, v in data.model_dump(exclude_none=True).items():
         setattr(color, k, v)
     await db.flush()
@@ -234,6 +245,16 @@ async def update_size(
     size = res.scalar_one_or_none()
     if not size:
         raise HTTPException(404, "Size not found")
+    if data.size_code and data.size_code != size.size_code:
+        clash = (await db.execute(
+            select(StyleSize).where(
+                StyleSize.style_no == size.style_no,
+                StyleSize.size_code == data.size_code,
+                StyleSize.id != size.id,
+            )
+        )).scalar_one_or_none()
+        if clash:
+            raise HTTPException(400, f"Size code '{data.size_code}' already exists for this style")
     for k, v in data.model_dump(exclude_none=True).items():
         setattr(size, k, v)
     await db.flush()
