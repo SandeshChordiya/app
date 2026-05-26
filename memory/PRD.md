@@ -4,11 +4,45 @@
 Production-focused, style-centric Apparel ERP + PLM system. **Style Number (style_no)** is the single source of truth — every entity links back to it.
 
 **Tech Stack:** FastAPI + React + SQLite (aiosqlite) | JWT auth | Multi-tenant (org_id)
-**Version:** 4.1 | **Last Updated:** May 2026 (Phase 1 — Style Master + Variants + BOM enrichment)
+**Version:** 4.2 | **Last Updated:** May 2026 (Phase 2 — Bulk Excel Import + PDF Tech Pack)
 
 ---
 
-## What Was Built in v4.1 (May 2026) — Phase 1: Foundation Strengthening
+## What Was Built in v4.2 (May 2026) — Phase 2: Bulk Import + Tech Pack Export
+
+### Bulk Excel Import (`/imports`)
+Three independent importers, each exposing both a **template download** and an **upload** endpoint:
+
+| Importer | Template (GET) | Upload (POST) | Columns |
+|----------|----------------|---------------|---------|
+| Styles | `/api/imports/styles/template` | `/api/imports/styles` | 17 (style_name *, season *, customer, brand, category, sub_category, gender, fit_type, fabric_composition, target_price, sample_status, dev_start_date, dev_end_date, tags, description, image_url, status) |
+| Orders | `/api/imports/orders/template` | `/api/imports/orders` | 8 (style_no *, customer *, quantity *, order_date, planned_ship_date, ex_factory_date, destination, notes) |
+| BOM Lines | `/api/imports/bom/template` | `/api/imports/bom` | 13 (style_no *, section, item_name *, placement, color_code, supplier, cost, quantity, consumption_per_unit, wastage_pct, unit, status, notes) |
+
+**Behavior:**
+- Templates are pre-formatted xlsx with bold header row + 1 italic example row.
+- Per-row validation: invalid rows are skipped (not blocking) and accumulated as `{row, field, message}`.
+- Activity history logs summary entries for each import session.
+- RBAC: admin / designer / merchandiser only.
+
+**Frontend:** New `/imports` page with 3 tabs, drag-drop upload zone, results panel with green created badges, amber skipped count, and per-row error inline.
+
+### PDF Tech Pack Export (`/api/styles/{style_no}/techpack/pdf`)
+Single endpoint returning a print-ready PDF (reportlab Platypus). Sections:
+1. **Cover** — style name + style_no + customer + brand
+2. **Style Details** — 3-column key-value grid (12 attributes)
+3. **Colorways** — table with hex swatches in cells
+4. **Size Run** — single-line list of size codes
+5. **Measurement Chart (POM)** — POM × sizes matrix with tolerance + unit
+6. **Bill of Materials** — grouped by section (fabric/trim/embellishment/care/packaging)
+7. **Costing Breakdown** — itemized rows with total
+8. **Footer** — `Tech Pack · {style_no}` + page number + timestamp on every page
+
+Accessible to all roles (incl. vendor read-only). Available from a **"Tech Pack PDF"** button on the Style Detail page.
+
+---
+
+## What Was Built in v4.1 (earlier in May 2026) — Phase 1: Style Master + Variants + BOM
 
 ### Style Master Enrichment
 Added 10 production-grade fields to `style_masters`:
@@ -86,9 +120,7 @@ See `/app/memory/test_credentials.md`. Admin: `admin@threadcore.com` / `admin123
 ### P0 (User explicitly held off)
 - [ ] External PostgreSQL migration for deployment (deferred until platform is mature)
 
-### P1 (In-progress strengthening — Phase 2 next)
-- [ ] **Bulk Excel import system** — Styles, Orders, BOM lines (openpyxl, error-row download)
-- [ ] **PDF tech pack export** per style (reportlab or weasyprint, includes BOM, costing, measurements, swatches)
+### P1 (In-progress strengthening — Phase 3 next)
 - [ ] Inventory refinement — SKU-level stock, lot/batch tracking, GRN with PO refs, auto-deduction on stage approval
 - [ ] Production/WIP workflow enhancements — stage approval workflows, capacity planning hooks
 - [ ] EDI architecture prep — 850 PO, 856 ASN, 810 Invoice models + JSON schemas
