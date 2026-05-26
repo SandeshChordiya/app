@@ -101,7 +101,7 @@ FK: style_no | FK: order_id | user_id | action | module (design/bom/costing/prod
 ## Test Credentials
 - Admin: admin@threadcore.com / admin123
 - Organization: Line Apparel (org_id: 1)
-- URL: https://garment-command.preview.emergentagent.com
+- URL: https://production-hub-246.preview.emergentagent.com
 
 ---
 
