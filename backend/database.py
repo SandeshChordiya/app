@@ -25,12 +25,15 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db():
-    """Create all tables that are registered on Base.metadata.
+    """Create all tables that are registered on Base.metadata, then apply
+    additive column migrations.
 
     Importing models here (inside the function) is intentional: it registers
     all ORM models on Base.metadata before create_all() runs, while avoiding
     a module-level circular import.
     """
     import models  # noqa: F401 – side-effect: registers all ORM models
+    from migrations import apply_additive_migrations
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    await apply_additive_migrations(engine)

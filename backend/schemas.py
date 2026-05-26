@@ -47,7 +47,17 @@ class StyleCreate(BaseModel):
     style_name: str
     season: str
     customer: Optional[str] = None
+    brand: Optional[str] = None
     category: Optional[str] = None
+    sub_category: Optional[str] = None
+    gender: Optional[str] = None
+    fit_type: Optional[str] = None
+    fabric_composition: Optional[str] = None
+    target_price: Optional[float] = None
+    sample_status: Optional[str] = None
+    dev_start_date: Optional[date] = None
+    dev_end_date: Optional[date] = None
+    tags: Optional[str] = None
     description: Optional[str] = None
     image_url: Optional[str] = None
 
@@ -55,7 +65,17 @@ class StyleUpdate(BaseModel):
     style_name: Optional[str] = None
     season: Optional[str] = None
     customer: Optional[str] = None
+    brand: Optional[str] = None
     category: Optional[str] = None
+    sub_category: Optional[str] = None
+    gender: Optional[str] = None
+    fit_type: Optional[str] = None
+    fabric_composition: Optional[str] = None
+    target_price: Optional[float] = None
+    sample_status: Optional[str] = None
+    dev_start_date: Optional[date] = None
+    dev_end_date: Optional[date] = None
+    tags: Optional[str] = None
     description: Optional[str] = None
     image_url: Optional[str] = None
     status: Optional[str] = None
@@ -67,7 +87,17 @@ class StyleOut(BaseModel):
     style_name: str
     season: Optional[str]
     customer: Optional[str]
+    brand: Optional[str] = None
     category: Optional[str]
+    sub_category: Optional[str] = None
+    gender: Optional[str] = None
+    fit_type: Optional[str] = None
+    fabric_composition: Optional[str] = None
+    target_price: Optional[float] = None
+    sample_status: Optional[str] = None
+    dev_start_date: Optional[date] = None
+    dev_end_date: Optional[date] = None
+    tags: Optional[str] = None
     description: Optional[str]
     image_url: Optional[str]
     status: str
@@ -77,25 +107,150 @@ class StyleOut(BaseModel):
     updated_at: datetime
 
 
+# ─── Style Variants: Colors, Sizes, SKUs ──────────────────────────────────────
+
+class StyleColorCreate(BaseModel):
+    color_code: str
+    color_name: str
+    hex_code: Optional[str] = None
+    pantone: Optional[str] = None
+    status: str = "active"
+    sort_order: int = 0
+
+class StyleColorUpdate(BaseModel):
+    color_code: Optional[str] = None
+    color_name: Optional[str] = None
+    hex_code: Optional[str] = None
+    pantone: Optional[str] = None
+    status: Optional[str] = None
+    sort_order: Optional[int] = None
+
+class StyleColorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    style_no: str
+    color_code: str
+    color_name: str
+    hex_code: Optional[str]
+    pantone: Optional[str]
+    status: str
+    sort_order: int
+    created_at: datetime
+
+
+class StyleSizeCreate(BaseModel):
+    size_code: str
+    size_label: Optional[str] = None
+    size_group: Optional[str] = None
+    sort_order: int = 0
+    status: str = "active"
+
+class StyleSizeUpdate(BaseModel):
+    size_code: Optional[str] = None
+    size_label: Optional[str] = None
+    size_group: Optional[str] = None
+    sort_order: Optional[int] = None
+    status: Optional[str] = None
+
+class StyleSizeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    style_no: str
+    size_code: str
+    size_label: Optional[str]
+    size_group: Optional[str]
+    sort_order: int
+    status: str
+    created_at: datetime
+
+
+class StyleSkuOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    style_no: str
+    color_id: int
+    size_id: int
+    sku_code: str
+    barcode: Optional[str]
+    status: str
+    created_at: datetime
+    color: Optional[StyleColorOut] = None
+    size: Optional[StyleSizeOut] = None
+
+class StyleSkuUpdate(BaseModel):
+    barcode: Optional[str] = None
+    status: Optional[str] = None
+
+
+# ─── Style Measurements ──────────────────────────────────────────────────────
+
+class StyleMeasurementCreate(BaseModel):
+    pom_code: str
+    pom_name: str
+    tolerance_minus: Optional[float] = None
+    tolerance_plus: Optional[float] = None
+    unit: str = "cm"
+    values: Optional[dict] = None  # {size_code: value}
+    sort_order: int = 0
+    notes: Optional[str] = None
+
+class StyleMeasurementUpdate(BaseModel):
+    pom_code: Optional[str] = None
+    pom_name: Optional[str] = None
+    tolerance_minus: Optional[float] = None
+    tolerance_plus: Optional[float] = None
+    unit: Optional[str] = None
+    values: Optional[dict] = None
+    sort_order: Optional[int] = None
+    notes: Optional[str] = None
+
+class StyleMeasurementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    style_no: str
+    pom_code: str
+    pom_name: str
+    tolerance_minus: Optional[float]
+    tolerance_plus: Optional[float]
+    unit: str
+    values: Optional[dict]
+    sort_order: int
+    notes: Optional[str]
+    created_at: datetime
+    updated_at: datetime
+
+
 # ─── BOM ──────────────────────────────────────────────────────────────────────
 
 class BomItemCreate(BaseModel):
-    item_type: str  # fabric | trim | label | packaging
+    section: str = "fabric"  # fabric | trim | embellishment | care | packaging
+    item_type: str  # fabric | trim | label | packaging (kept for back-compat)
     item_name: str
+    placement: Optional[str] = None
+    color_id: Optional[int] = None
     supplier: Optional[str] = None
     cost: Optional[float] = None
     quantity: Optional[float] = None
+    consumption_per_unit: Optional[float] = None
+    wastage_pct: Optional[float] = 0
     unit: Optional[str] = None
+    version: Optional[int] = 1
     status: str = "pending"
     notes: Optional[str] = None
 
 class BomItemUpdate(BaseModel):
+    section: Optional[str] = None
     item_type: Optional[str] = None
     item_name: Optional[str] = None
+    placement: Optional[str] = None
+    color_id: Optional[int] = None
     supplier: Optional[str] = None
     cost: Optional[float] = None
     quantity: Optional[float] = None
+    consumption_per_unit: Optional[float] = None
+    wastage_pct: Optional[float] = None
     unit: Optional[str] = None
+    version: Optional[int] = None
     status: Optional[str] = None
     notes: Optional[str] = None
 
@@ -103,12 +258,18 @@ class BomItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     style_no: str
+    section: str
     item_type: str
     item_name: str
+    placement: Optional[str] = None
+    color_id: Optional[int] = None
     supplier: Optional[str]
     cost: Optional[float]
     quantity: Optional[float]
+    consumption_per_unit: Optional[float] = None
+    wastage_pct: Optional[float] = None
     unit: Optional[str]
+    version: Optional[int] = 1
     status: str
     notes: Optional[str]
     created_at: datetime
